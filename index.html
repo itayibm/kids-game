@@ -113,7 +113,14 @@
     .numbers #options { min-height: 0; }
   }
 
-  .listen { width: min(34vmin, 260px); height: min(34vmin, 260px); border-radius: 50%; background: #8fdcb4; font-weight: bold; font-size: min(17vmin, 130px); line-height: 1; }
+  /* תיבת האוצר: כמו הסל, שתי שכבות של אותה תמונה והאות נכנסת ביניהן */
+  .chest { --w: min(68vmin, 480px); position: relative; z-index: 1; display: block; width: var(--w); aspect-ratio: 640 / 578; padding: 0; background: none; }
+  .chest i { position: absolute; inset: 0; background: url(chest.png) center / 100% 100% no-repeat; }
+  .chest .front { z-index: 2; clip-path: polygon(0% 52.2%, 14.7% 52.2%, 21.3% 52.6%, 37.4% 51.7%, 50.6% 50.9%, 69.5% 50.1%, 89.6% 49%, 100% 49%, 100% 100%, 0% 100%); }
+  .chest b { position: absolute; line-height: 1; transform: translate(-50%, -50%); }
+  .chest .sign { z-index: 2; left: 57.3%; top: 73%; font-size: calc(var(--w) * .19); color: #5a2a00; }
+  .chest .caught { z-index: 1; left: 53%; top: 39.5%; font-size: calc(var(--w) * .27); text-shadow: 0 0 .12em #fff, 0 0 .12em #fff, 0 0 .2em #fff; }
+  @media (orientation: landscape) { .chest { --w: min(52vmin, 480px); } }
   .meet { width: min(56vmin, 440px); height: min(56vmin, 440px); border-radius: 40px; background: #fff; font-weight: bold; font-size: min(38vmin, 300px); line-height: 1; }
 
   #options { display: flex; justify-content: center; gap: 4vmin; padding: 2vmin 0 3vmin; min-height: calc(min(27vmin, 220px) + 5vmin); }
@@ -445,6 +452,25 @@ function showOptions(options, answer, { onWrong, onRight, celebrate }) {
   }));
 }
 
+// האות עולה מהכפתור מעל התיבה, ואז צונחת לתוכה מאחורי הדופן הקדמית
+async function fillChest(chest, from, char) {
+  const letter = Object.assign(document.createElement('b'), { className: 'caught', textContent: char });
+  chest.append(letter);
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const a = from.getBoundingClientRect(), b = letter.getBoundingClientRect(), h = chest.offsetHeight;
+    const x = a.left + a.width / 2 - (b.left + b.width / 2), y = a.top + a.height / 2 - (b.top + b.height / 2);
+    const at = (dx, dy, scale) => `translate(-50%, -50%) translate(${dx}px, ${dy}px) scale(${scale})`;
+    letter.animate([
+      { transform: at(x, y, 1), zIndex: 3 },
+      { transform: at(x * 0.25, -h * 0.3, 1.25), zIndex: 3, offset: 0.65, easing: 'ease-in' },
+      { transform: at(0, -h * 0.3, 1.25), zIndex: 1, offset: 0.7, easing: 'ease-in' },
+      { transform: at(0, 0, 1), zIndex: 1 },
+    ], { duration: 1000, delay: 300, easing: 'ease-out', fill: 'backwards' });
+    chest.animate([{ transform: 'none' }, { transform: 'scale(1.07, .94)' }, { transform: 'scale(.97, 1.05)' }, { transform: 'none' }], { duration: 380, delay: 1270 });
+  }
+  await wait(2300);
+}
+
 async function fillBasket(apples, basket) {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const list = [...apples.querySelectorAll('.apple')];
@@ -536,9 +562,11 @@ function askLetter(target) {
   for (const l of shuffle(LETTERS.slice(0, p.count))) {
     if (others.length < 2 && l !== target && ![target, ...others].some(o => lookAlike(o, l))) others.push(l);
   }
-  // כשאין קול, מציגים את האות עצמה ומחפשים אחת זהה
+  // נגיעה בתיבה משמיעה שוב. כשאין קול, האות כתובה על השלט של התיבה ומחפשים אחת זהה
   const drawTarget = () => {
-    const b = button('listen', canHear(target.key) ? '🔊\uFE0E' : target.char, () => repeat());
+    const b = button('chest', '', () => repeat());
+    b.innerHTML = '<i></i><i class="front"></i>';
+    if (!canHear(target.key)) b.append(Object.assign(document.createElement('b'), { className: 'sign', textContent: target.char }));
     b.setAttribute('aria-label', 'לשמוע שוב');
     $('question').replaceChildren(b);
   };
@@ -557,10 +585,12 @@ function askLetter(target) {
       progress.collected++;
       return ['meet-letter', target.key];
     },
+    celebrate: () => fillChest(document.querySelector('.chest'), document.querySelector('.option.right'), target.char),
   });
   repeat();
 }
 
+new Image().src = 'chest.png'; // נטענת מראש, כדי שתופיע מיד
 $('goNumbers').onclick = () => start('numbers');
 $('goLetters').onclick = () => start('letters');
 $('back').onclick = goHome;
