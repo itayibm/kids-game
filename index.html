@@ -175,13 +175,14 @@
 <main id="parents" class="screen page" hidden>
   <header><h1>ההתקדמות</h1><button id="parentsBack" class="round" aria-label="חזרה למסך הפתיחה">✕</button></header>
   <section><h2><label for="editName">שם</label></h2><input id="editName" class="name-input" maxlength="20" dir="auto" autocomplete="off" spellcheck="false" placeholder="בלי שם"></section>
-  <section><h2>הקול של האותיות</h2><p id="pVoiceNone">בדפדפן הזה אין קול עברי.</p><button id="goVoice" class="soft">לשמוע ולבחור הגייה</button></section>
+  <section id="pVoice"><h2>הקול של האותיות</h2><p id="pVoiceNone">בדפדפן הזה אין קול עברי.</p><button id="goVoice" class="soft">לשמוע ולבחור הגייה</button></section>
   <section><h2>תשובות נכונות</h2><p id="pTotals"></p></section>
   <section><h2>מספרים</h2><p id="pNumbers"></p></section>
   <section><h2>אותיות מוכרות</h2><div id="pKnows" class="chips"></div></section>
   <section><h2>אותיות בתרגול</h2><p id="pNoVoice" hidden>בדפדפן הזה אין קול עברי, והאות מוצגת על המסך. לכן התרגול כאן לא ממלא נקודות. כדי שהזיהויים ייספרו, צריך <span class="voice-tip">לפתוח את המשחק ב-Microsoft Edge כשיש אינטרנט</span>.</p><div id="pPractice" class="chips"></div></section>
   <section><h2>אותיות שעוד לא הופיעו</h2><div id="pLater" class="chips"></div></section>
   <p id="pNote">כל נקודה מלאה היא זיהוי אחד לפי שמיעה, בניסיון ראשון. אחרי 3 נקודות האות עוברת לאותיות המוכרות. השם וההתקדמות נשמרים רק בדפדפן הזה, במכשיר הזה.</p>
+  <p id="aiNote">הקול במשחק נוצר בבינה מלאכותית (AI) ואינו קול של אדם.</p>
   <button id="reset">איפוס ההתקדמות</button>
 </main>
 
@@ -208,13 +209,6 @@
 <script>
 'use strict';
 
-/* ===== הקלטות שלנו =====
-   כדי להחליף את קול הדפדפן בהקלטה: שמים קובץ בתיקייה audio ליד הקובץ הזה,
-   ומוסיפים את שמו לרשימה. שם הקובץ (לפני הנקודה) הוא אחד המפתחות ב-TEXT למטה.
-   לדוגמה: const RECORDINGS = ['letter-alef.m4a', 'number-1.m4a', 'good-1.m4a'];
-   מה שלא ברשימה ימשיך להישמע בקול הדפדפן, כך שאפשר להקליט בהדרגה. */
-const RECORDINGS = [];
-
 /* ===== תוכן ===== */
 // לפי סדר ההוספה: בהתחלה אותיות שונות זו מזו בצורה ובצליל
 const LETTERS = [
@@ -235,16 +229,26 @@ const NUMBER_NAMES = ['תפוח אחד', 'שְׁנֵי תפוחים', ...['שְ�
 const TEXT = {
   'ask-count': 'כמה תפוחים יש כאן?',
   'ask-letter': 'איפה האות',
-  'meet-letter': 'זאת האות',
+  'meet-letter': 'זו האות',
   'try-again': 'ננסה שוב',
   'good-1': 'כל הכבוד!', 'good-2': 'יופי!', 'good-3': 'מצוין!',
 };
+/* ===== הקלטות =====
+   קובץ בתיקייה audio לכל משפט. שמות האותיות מוקלטים בתוך משפט שלם:
+   ask-letter-alef.mp3 (איפה האות אלף?) ו-meet-letter-alef.mp3 (זו האות אלף).
+   כדי להחליף הקלטה שמים קובץ אחר באותו שם. קובץ שלא נטען מוחלף בקול הדפדפן. */
+const RECORDINGS = [
+  ...Object.keys(TEXT).filter(k => !k.endsWith('-letter')),
+  ...LETTERS.flatMap(l => ['ask-' + l.key, 'meet-' + l.key]),
+  ...NUMBER_NAMES.map((name, i) => 'number-' + (i + 1)),
+];
+
 LETTERS.forEach(l => TEXT[l.key] = l.name);
 NUMBER_NAMES.forEach((name, i) => TEXT['number-' + (i + 1)] = name);
 
 /* ===== קול ===== */
 const synth = window.speechSynthesis;
-const recorded = new Map(RECORDINGS.map(f => [f.replace(/\.[^.]+$/, ''), 'audio/' + f]));
+const recorded = new Map(RECORDINGS.map(k => [k, 'audio/' + k + '.mp3']));
 // בחירות ההורים בעמוד ההגייה: איזה קול, ואיזה כתיב לכל אות
 const VOICE_STORE = 'kids-game-voice';
 let voicePrefs = { v: 2, voice: '', spell: {} };
@@ -261,15 +265,21 @@ function findVoice() {
   const all = synth ? synth.getVoices().filter(v => /^(he|iw)([-_]|$)/i.test(v.lang)) : [];
   hebrewVoices = all;
   voice = all.find(v => v.name === voicePrefs.voice) || all.find(v => /hila|הילה/i.test(v.name)) || all[0] || null;
-  if (voice) document.getElementById('voiceNote').hidden = true;
+  drawVoiceNote();
   onVoiceChange();
 }
-const canHear = key => recorded.has(key) || (!!voice && !voiceFailed);
+// אות: האם אפשר לשמוע את השאלה עליה
+const canHear = key => recorded.has('ask-' + key) || (!!voice && !voiceFailed);
+// ההודעה להורים מופיעה רק כשחסרות הקלטות וגם אין קול בדפדפן
+let voicesChecked = false;
+function drawVoiceNote() {
+  document.getElementById('voiceNote').hidden = recorded.size === RECORDINGS.length || !voicesChecked || (!!voice && !voiceFailed);
+}
 
 function setVoiceFailed(failed) {
   if (voiceFailed === failed) return;
   voiceFailed = failed;
-  document.getElementById('voiceNote').hidden = !failed;
+  drawVoiceNote();
   onVoiceChange();
 }
 
@@ -293,15 +303,21 @@ function speak(text) {
   });
 }
 
+// נגן אחד לכל ההקלטות: באייפון רק נגן שהופעל פעם אחת בנגיעה יכול להמשיך לנגן לבד
+const player = new Audio();
 function playFile(key) {
   return new Promise((resolve, reject) => {
-    const a = new Audio(recorded.get(key));
     let done = false;
-    const finish = () => { if (done) return; done = true; stopCurrent = null; resolve(); };
-    const fail = () => { if (done) return; done = true; stopCurrent = null; recorded.delete(key); reject(); };
-    a.onended = finish; a.onerror = fail;
-    stopCurrent = () => { a.pause(); finish(); };
-    a.play().catch(fail);
+    const end = () => { done = true; clearTimeout(tooLong); player.onended = player.onerror = stopCurrent = null; };
+    const finish = () => { if (done) return; end(); resolve(); };
+    const fail = () => { if (done) return; end(); player.pause(); reject(); };
+    // הקובץ חסר או שאין אינטרנט: מעכשיו קול הדפדפן, ואם אין כזה האות תוצג על המסך
+    const missing = () => { if (done) return; recorded.delete(key); drawVoiceNote(); onVoiceChange(); fail(); };
+    const tooLong = setTimeout(fail, 8000);
+    player.onended = finish; player.onerror = missing;
+    stopCurrent = () => { player.pause(); finish(); };
+    player.src = recorded.get(key);
+    player.play().catch(e => { if (e.name === 'NotSupportedError') missing(); else fail(); });
   });
 }
 
@@ -313,11 +329,11 @@ async function say(...keys) {
   const id = sayId;
   for (let i = 0; i < keys.length; i++) {
     if (id !== sayId) return;
-    const key = keys[i], next = keys[i + 1];
-    if (recorded.has(key)) await playFile(key).catch(() => id === sayId ? speak(textOf(key)) : null);
-    // שם האות נאמר בתוך המשפט ולא לבד, כדי שהקול יבין שזו אות ויהגה אותה נכון
-    else if (/^(ask|meet)-letter$/.test(key) && next && !recorded.has(next)) { await speak(textOf(key) + ' ' + textOf(next)); i++; }
-    else await speak(textOf(key));
+    let key = keys[i], text = textOf(key);
+    // שם האות נאמר בתוך המשפט ולא לבד
+    if (/^(ask|meet)-letter$/.test(key)) { const letter = keys[++i]; key = key.replace('letter', letter); text += ' ' + textOf(letter); }
+    if (recorded.has(key)) await playFile(key).catch(() => id === sayId ? speak(text) : null);
+    else await speak(text);
   }
 }
 
@@ -331,7 +347,7 @@ if (synth) {
   if (synth.addEventListener) synth.addEventListener('voiceschanged', findVoice);
 }
 // בחלק מהדפדפנים רשימת הקולות נטענת באיחור
-setTimeout(() => { findVoice(); if (!voice) document.getElementById('voiceNote').hidden = false; }, 2500);
+setTimeout(() => { voicesChecked = true; findVoice(); }, 2500);
 
 /* ===== התקדמות (רק במכשיר הזה) ===== */
 const STORE = 'kids-game-progress';
@@ -422,7 +438,7 @@ function showOptions(options, answer, { onWrong, onRight, celebrate }) {
       const key = onRight(firstTry);
       progress.correct[mode]++;
       save();
-      await Promise.all([wait(1400), Promise.race([say(key, pick(['good-1', 'good-2', 'good-3'])), wait(6000)]), celebrate && celebrate()]);
+      await Promise.all([wait(1400), Promise.race([say(...key, pick(['good-1', 'good-2', 'good-3'])), wait(6000)]), celebrate && celebrate()]);
       if (id === roundId) nextRound();
     });
     return b;
@@ -482,7 +498,7 @@ function numbersRound() {
     onRight: firstTry => {
       if (firstTry && p.max < 10 && ++p.wins >= WINS_TO_ADVANCE) { p.max++; p.wins = 0; }
       progress.collected += n;
-      return 'number-' + n;
+      return ['number-' + n];
     },
     celebrate: () => fillBasket(apples, basket),
   });
@@ -539,7 +555,7 @@ function askLetter(target) {
         if (p.count < LETTERS.length && ++p.wins >= WINS_TO_ADVANCE) { p.count++; p.wins = 0; }
       }
       progress.collected++;
-      return target.key;
+      return ['meet-letter', target.key];
     },
   });
   repeat();
@@ -595,6 +611,8 @@ function drawParents() {
     }
     return chip;
   }) : [Object.assign(document.createElement('em'), { textContent: empty })]));
+  // הבחירה משפיעה רק על קול הדפדפן, אז היא מיותרת כשכל האותיות מוקלטות
+  $('pVoice').hidden = LETTERS.every(l => recorded.has('ask-' + l.key) && recorded.has('meet-' + l.key));
   $('goVoice').hidden = !voice; $('pVoiceNone').hidden = !!voice;
   $('pNoVoice').hidden = LETTERS.some(l => canHear(l.key));
   fill('pKnows', knows, 'knows', 'עוד אין');
@@ -629,7 +647,12 @@ const SPELLINGS = {
   צ: ['צָדִי', 'צדי', 'צאדי', 'צָדִיק', 'צֵאדיק'],
 };
 function saveVoice() { try { localStorage.setItem(VOICE_STORE, JSON.stringify(voicePrefs)); } catch (e) { /* ממשיכים בלי שמירה */ } }
-const sample = key => say('ask-letter', key, key); // כמו במשחק: קודם במשפט, ואז לבד
+async function sample(key) { // תמיד בקול הדפדפן: קודם במשפט, ואז לבד
+  hush();
+  const id = sayId;
+  await speak(textOf('ask-letter') + ' ' + textOf(key));
+  if (id === sayId) await speak(textOf(key));
+}
 function choices(options, chosen, onPick) {
   const buttons = options.map(o => button(o.value === chosen ? 'chosen' : '', o.label, () => {
     buttons.forEach(b => b.className = ''); buttons[options.indexOf(o)].className = 'chosen';
