@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>אותיות ומספרים</title>
+<link rel="icon" href="dragon.png">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: Arial, sans-serif; color: #1d2b4f; background: #e3f1fa;
+    user-select: none; -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button {
+    font: inherit; color: inherit; border: 0; cursor: pointer;
+    touch-action: manipulation;
+  }
+  button:focus-visible { outline: 6px solid #1d2b4f; outline-offset: 4px; }
+  [hidden] { display: none !important; }
+
+  .screen { height: 100vh; height: 100dvh; display: flex; flex-direction: column; padding: 2.5vmin; }
+
+  /* מסך פתיחה */
+  .hero { display: block; height: min(32vh, 380px); margin: 1vh auto 0; }
+  .hero-name { text-align: center; font-size: clamp(36px, 7vmin, 64px); line-height: 1.2; color: #b52a7c; overflow-wrap: anywhere; }
+  .choices { flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; align-content: center; gap: 5vmin; }
+  .choice {
+    width: min(44vw, 58vh); aspect-ratio: 16 / 9; border: 6px solid #fff; padding: 0; overflow: hidden;
+    border-radius: 36px;
+  }
+  .choice img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  @media (orientation: portrait) {
+    .choices { flex-direction: column; flex-wrap: nowrap; gap: 2.5vmin; }
+    .choice { width: min(88vw, 38vh); }
+  }
+  .parents { text-align: center; font-size: 15px; line-height: 1.5; color: #3d4c70; }
+  .parents button { background: none; text-decoration: underline; padding: 10px; }
+  #voiceNote { max-width: 620px; margin: 0 auto; background: #fff; border-radius: 12px; padding: 10px 16px; }
+
+  /* אוסף התפוחים בפינת מסך הפתיחה */
+  #home { position: relative; }
+  #collected { position: absolute; top: 2.5vmin; left: 2.5vmin; display: flex; align-items: center; gap: 8px; direction: ltr; background: #fff; border-radius: 999px; padding: 8px 22px 8px 12px; font-weight: bold; font-size: clamp(26px, 5vmin, 44px); }
+  #collected img { height: 1.4em; }
+
+  /* שם הילד: מסך הזנה בפעם הראשונה */
+  #welcome { align-items: center; justify-content: center; gap: 3vmin; text-align: center; }
+  #welcome img { height: min(34vh, 340px); }
+  #welcome label { font-size: clamp(30px, 6vmin, 52px); font-weight: bold; }
+  #welcome form { display: flex; gap: 14px; justify-content: center; width: 100%; }
+  .name-input { font: inherit; font-weight: bold; color: inherit; background: #fff; border: 4px solid #8fdcb4; border-radius: 22px; padding: 10px 18px; text-align: center; min-width: 0; user-select: text; -webkit-user-select: text; }
+  .name-input:focus { outline: none; border-color: #1d2b4f; }
+  #welcome .name-input { width: min(64vw, 460px); font-size: clamp(32px, 6vmin, 52px); }
+  #welcome form button { background: #4cc98a; border-radius: 22px; min-width: 90px; font-size: 44px; font-weight: bold; }
+  #skipName { background: none; text-decoration: underline; padding: 10px; font-size: 16px; color: #3d4c70; }
+  #parents .name-input { width: min(100%, 340px); font-size: 24px; text-align: start; }
+
+  /* עמוד להורים */
+  .page { height: auto; min-height: 100%; max-width: 760px; margin: 0 auto; gap: 18px; font-size: 19px; line-height: 1.5; }
+  .page header { display: flex; align-items: center; justify-content: space-between; }
+  .page h1 { font-size: 30px; }
+  .page h2 { font-size: 20px; margin-bottom: 6px; }
+  .page section { background: #fff; border-radius: 20px; padding: 16px 20px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips span { min-width: 46px; padding: 4px 10px; border-radius: 12px; text-align: center; font-weight: bold; font-size: 26px; background: #e3f1fa; }
+  .chips .knows { background: #b9ecd1; }
+  .chips .practice { background: #ffe48a; }
+  .chips i { display: flex; justify-content: center; gap: 5px; padding: 2px 0 5px; }
+  .chips b { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #8a6500; background: #fff; }
+  .chips b.on { background: #1f9d5b; border-color: #14703f; }
+  .chips em { font-style: normal; color: #3d4c70; }
+  #pNoVoice { background: #fff1c2; border-radius: 12px; padding: 10px 14px; margin-bottom: 10px; font-size: 17px; }
+  #reset { align-self: center; background: #fff; border: 2px solid #b3261e; border-radius: 14px; padding: 12px 26px; color: #b3261e; font-weight: bold; font-size: 18px; }
+  #reset.sure { background: #b3261e; color: #fff; }
+
+  .variants { display: flex; flex-wrap: wrap; gap: 8px; }
+  .variants button, .soft { background: #e3f1fa; border: 2px solid transparent; border-radius: 12px; padding: 10px 18px; font-size: 20px; }
+  .variants .chosen { background: #b9ecd1; border-color: #14703f; font-weight: bold; }
+  .spell { display: flex; align-items: center; gap: 16px; padding: 8px 0; border-top: 1px solid #e3f1fa; }
+  .spell:first-child { border-top: 0; }
+  .spell > strong { flex: none; width: 44px; font-size: 34px; text-align: center; }
+
+  /* מסך משחק */
+  .bar { display: flex; align-items: center; justify-content: space-between; }
+  .round { width: clamp(64px, 11vmin, 92px); height: clamp(64px, 11vmin, 92px); border-radius: 50%; background: #fff; font-size: clamp(30px, 5.5vmin, 46px); line-height: 1; }
+  .middle { display: flex; align-items: center; gap: 2vmin; }
+  #buddy { height: clamp(64px, 13vmin, 110px); }
+  #buddy.happy { animation: hop .45s ease-in-out 2; }
+  @keyframes hop { 50% { transform: translateY(-10%) rotate(-8deg) scale(1.12); } }
+  #stars { font-size: clamp(28px, 5.5vmin, 48px); letter-spacing: 4px; color: #b9cfde; }
+  #stars .on { color: #f0a500; }
+  #question { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+
+  .apples { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 2.5vmin; }
+  .apples div { display: flex; justify-content: center; gap: 2.5vmin; }
+  .apple { width: min(16vmin, 130px); height: min(16vmin, 130px); border-radius: 50%; background: url(apple.png) center / 78% no-repeat; }
+  .apple.counted { background-color: #ffe48a; box-shadow: inset 0 0 0 5px #d99a00; }
+
+  /* הסל מתחת לתפוחים: שתי שכבות של אותה תמונה, והתפוחים נכנסים ביניהן */
+  .orchard { height: 100%; display: flex; flex-direction: column; align-items: center; }
+  .orchard .apples { flex: 1; justify-content: center; }
+  .basket { position: relative; flex: none; width: min(30vmin, 280px); aspect-ratio: 500 / 451; pointer-events: none; }
+  .basket div { position: absolute; inset: 0; background: url(basket.png) center / 100% 100% no-repeat; }
+  .basket .front { z-index: 2; clip-path: polygon(0.0% 42.0%, 6.6% 42.0%, 13.2% 46.7%, 21.1% 48.0%, 33.5% 50.4%, 51.9% 51.6%, 70.4% 50.4%, 82.7% 48.0%, 89.8% 44.9%, 94.6% 41.0%, 100.0% 42.0%, 100.0% 100.0%, 0.0% 100.0%); }
+  /* במסך רחב הגובה מוגבל, אז הכול מעט קטן יותר כדי שהסל ייכנס */
+  @media (orientation: landscape) {
+    .numbers .apple { width: min(13vmin, 130px); height: min(13vmin, 130px); background-size: 86%; }
+    .numbers .apples { gap: 1vmin; }
+    .numbers .basket { width: min(25vmin, 280px); }
+    .numbers .option { width: min(23vmin, 220px); height: min(23vmin, 220px); }
+    .numbers #options { min-height: 0; }
+  }
+
+  .listen { width: min(34vmin, 260px); height: min(34vmin, 260px); border-radius: 50%; background: #8fdcb4; font-weight: bold; font-size: min(17vmin, 130px); line-height: 1; }
+  .meet { width: min(56vmin, 440px); height: min(56vmin, 440px); border-radius: 40px; background: #fff; font-weight: bold; font-size: min(38vmin, 300px); line-height: 1; }
+
+  #options { display: flex; justify-content: center; gap: 4vmin; padding: 2vmin 0 3vmin; min-height: calc(min(27vmin, 220px) + 5vmin); }
+  #options:empty { display: none; }
+  .option {
+    width: min(27vmin, 220px); height: min(27vmin, 220px); border-radius: 32px; background: #fff;
+    font-weight: bold; font-size: min(17vmin, 140px); line-height: 1; transition: transform .2s, background .2s;
+  }
+  .option.tried { opacity: .25; cursor: default; }
+  .option.right { background: #4cc98a; transform: scale(1.12); }
+  /* טלפון, לאורך או לרוחב */
+  @media (max-width: 500px), (max-height: 480px) {
+    .round { width: 54px; height: 54px; font-size: 26px; }
+    #stars { font-size: 24px; letter-spacing: 2px; }
+    #buddy { height: 54px; }
+    .choice { border-width: 4px; border-radius: 24px; }
+    .option { border-radius: 22px; }
+    .hero { height: 22vh; }
+    .hero-name { font-size: 32px; }
+    #voiceNote { font-size: 13px; padding: 7px 12px; }
+    .parents button { padding: 8px; }
+    #collected { font-size: 22px; padding: 5px 14px 5px 8px; gap: 5px; }
+    .page { font-size: 17px; gap: 12px; }
+    .page h1 { font-size: 24px; }
+    .page section { padding: 12px 14px; }
+    .spell { gap: 8px; }
+    .spell > strong { width: 32px; font-size: 28px; }
+    .variants button, .soft { padding: 10px 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .option { transition: none; } #buddy.happy { animation: none; } }
+</style>
+</head>
+<body>
+
+<main id="welcome" class="screen" hidden>
+  <img src="dragon.png" alt="" draggable="false">
+  <label for="firstName">איך קוראים לך?</label>
+  <form id="nameForm">
+    <input id="firstName" class="name-input" maxlength="20" dir="auto" autocomplete="off" spellcheck="false">
+    <button aria-label="המשך">✓</button>
+  </form>
+  <button id="skipName">להמשיך בלי שם</button>
+</main>
+
+<main id="home" class="screen">
+  <div id="collected"><img src="apple.png" alt="תפוחים שנאספו" draggable="false"><span id="total">0</span></div>
+  <img class="hero" src="dragon.png" alt="" draggable="false">
+  <h1 id="heroName" class="hero-name"></h1>
+  <div class="choices">
+    <button id="goNumbers" class="choice" aria-label="מספרים"><img src="numbers-world.jpg" alt="" draggable="false"></button>
+    <button id="goLetters" class="choice" aria-label="אותיות"><img src="letters-world.jpg" alt="" draggable="false"></button>
+  </div>
+  <div class="parents">
+    <p id="voiceNote" hidden>להורים: לא נמצא קול בעברית בדפדפן הזה. אפשר לשחק גם בלעדיו (האות תוצג על המסך), או <span class="voice-tip">לפתוח את המשחק ב-Microsoft Edge כשיש אינטרנט</span>.</p>
+    <button id="goParents">להורים: ההתקדמות</button>
+  </div>
+</main>
+
+<main id="parents" class="screen page" hidden>
+  <header><h1>ההתקדמות</h1><button id="parentsBack" class="round" aria-label="חזרה למסך הפתיחה">✕</button></header>
+  <section><h2><label for="editName">שם</label></h2><input id="editName" class="name-input" maxlength="20" dir="auto" autocomplete="off" spellcheck="false" placeholder="בלי שם"></section>
+  <section><h2>הקול של האותיות</h2><p id="pVoiceNone">בדפדפן הזה אין קול עברי.</p><button id="goVoice" class="soft">לשמוע ולבחור הגייה</button></section>
+  <section><h2>תשובות נכונות</h2><p id="pTotals"></p></section>
+  <section><h2>מספרים</h2><p id="pNumbers"></p></section>
+  <section><h2>אותיות מוכרות</h2><div id="pKnows" class="chips"></div></section>
+  <section><h2>אותיות בתרגול</h2><p id="pNoVoice" hidden>בדפדפן הזה אין קול עברי, והאות מוצגת על המסך. לכן התרגול כאן לא ממלא נקודות. כדי שהזיהויים ייספרו, צריך <span class="voice-tip">לפתוח את המשחק ב-Microsoft Edge כשיש אינטרנט</span>.</p><div id="pPractice" class="chips"></div></section>
+  <section><h2>אותיות שעוד לא הופיעו</h2><div id="pLater" class="chips"></div></section>
+  <p id="pNote">כל נקודה מלאה היא זיהוי אחד לפי שמיעה, בניסיון ראשון. אחרי 3 נקודות האות עוברת לאותיות המוכרות. השם וההתקדמות נשמרים רק בדפדפן הזה, במכשיר הזה.</p>
+  <button id="reset">איפוס ההתקדמות</button>
+</main>
+
+<main id="voicePage" class="screen page" hidden>
+  <header><h1>הגיית האותיות</h1><button id="voiceBack" class="round" aria-label="חזרה לעמוד ההורים">✕</button></header>
+  <p>לחיצה על גרסה משמיעה אותה ובוחרת אותה למשחק. הגרסה הירוקה היא הנבחרת.</p>
+  <section><h2>קול</h2><div id="voiceChoice" class="variants"></div></section>
+  <section id="spellings"></section>
+</main>
+
+<main id="game" class="screen" hidden>
+  <div class="bar">
+    <button id="back" class="round" aria-label="חזרה למסך הפתיחה">✕</button>
+    <div class="middle">
+      <img id="buddy" src="dragon.png" alt="" draggable="false">
+      <div id="stars" aria-hidden="true"></div>
+    </div>
+    <button id="again" class="round" aria-label="לשמוע שוב">🔊&#xFE0E;</button>
+  </div>
+  <div id="question"></div>
+  <div id="options"></div>
+</main>
+
+<script>
+'use strict';
+
+/* ===== הקלטות שלנו =====
+   כדי להחליף את קול הדפדפן בהקלטה: שמים קובץ בתיקייה audio ליד הקובץ הזה,
+   ומוסיפים את שמו לרשימה. שם הקובץ (לפני הנקודה) הוא אחד המפתחות ב-TEXT למטה.
+   לדוגמה: const RECORDINGS = ['letter-alef.m4a', 'number-1.m4a', 'good-1.m4a'];
+   מה שלא ברשימה ימשיך להישמע בקול הדפדפן, כך שאפשר להקליט בהדרגה. */
+const RECORDINGS = [];
+
+/* ===== תוכן ===== */
+// לפי סדר ההוספה: בהתחלה אותיות שונות זו מזו בצורה ובצליל
+const LETTERS = [
+  ['א', 'alef', 'אָלֶף'], ['ב', 'bet', 'בֵּיט'], ['ל', 'lamed', 'לָאמֶד'], ['ש', 'shin', 'שִׁיִן'],
+  ['מ', 'mem', 'מֵם'], ['ג', 'gimel', 'גימל'], ['ד', 'dalet', 'דאלֶת'], ['י', 'yod', 'יוּד'],
+  ['ה', 'he', 'הֵי'], ['נ', 'nun', 'נוּן'], ['ר', 'resh', 'רֵישׁ'], ['ת', 'tav', 'תו'],
+  ['ק', 'qof', 'קוּף'], ['ע', 'ayin', 'עַיִן'], ['ו', 'vav', 'וָו'], ['פ', 'pe', 'פֵּאי'],
+  ['ס', 'samekh', 'סָמֶךְ'], ['ח', 'het', 'חֶת'], ['כ', 'kaf', 'כַּף'], ['ז', 'zayin', 'זַיִן'],
+  ['ט', 'tet', 'טֶת'], ['צ', 'tsadi', 'צָדִי'],
+].map(([char, id, name]) => ({ char, key: 'letter-' + id, name }));
+
+// אותיות שנראות או נשמעות דומות: לא מופיעות יחד באותה שאלה
+const SIMILAR = ['בכפ', 'דר', 'החת', 'וזינ', 'גנ', 'טמ', 'עצ', 'סמ', 'בחט', 'כק', 'וט'];
+
+// לשון זכר, כי סופרים תפוחים. "תפוחים" בלי ניקוד, כמו בשאלה: עם ניקוד הקול הוגה אותה לא טוב. המילה "תפוחים" גם עוזרת לקול להגות נכון (למשל שמונה)
+const NUMBER_NAMES = ['תפוח אחד', 'שְׁנֵי תפוחים', ...['שְׁלוֹשָׁה', 'אַרְבָּעָה', 'חֲמִישָּׁה', 'שִׁישָּׁה', 'שִׁבְעָה', 'שְׁמוֹנָה', 'תִּשְׁעָה', 'עֲשָׂרָה'].map(n => n + ' תפוחים')];
+
+const TEXT = {
+  'ask-count': 'כמה תפוחים יש כאן?',
+  'ask-letter': 'איפה האות',
+  'meet-letter': 'זאת האות',
+  'try-again': 'ננסה שוב',
+  'good-1': 'כל הכבוד!', 'good-2': 'יופי!', 'good-3': 'מצוין!',
+};
+LETTERS.forEach(l => TEXT[l.key] = l.name);
+NUMBER_NAMES.forEach((name, i) => TEXT['number-' + (i + 1)] = name);
+
+/* ===== קול ===== */
+const synth = window.speechSynthesis;
+const recorded = new Map(RECORDINGS.map(f => [f.replace(/\.[^.]+$/, ''), 'audio/' + f]));
+// בחירות ההורים בעמוד ההגייה: איזה קול, ואיזה כתיב לכל אות
+const VOICE_STORE = 'kids-game-voice';
+let voicePrefs = { v: 2, voice: '', spell: {} };
+try { 
+  const saved = JSON.parse(localStorage.getItem(VOICE_STORE));
+  // בחירות כתיב מלפני קביעת ברירות המחדל (גרסה 2) מתבטלות, הקול שנבחר נשמר
+  if (saved) voicePrefs = saved.v === 2 ? saved : { ...voicePrefs, voice: saved.voice || '' };
+ } catch (e) { /* ברירת מחדל */ }
+const textOf = key => voicePrefs.spell[key] || TEXT[key];
+
+let hebrewVoices = [], voice = null, voiceFailed = false, sayId = 0, stopCurrent = null, onVoiceChange = () => {};
+
+function findVoice() {
+  const all = synth ? synth.getVoices().filter(v => /^(he|iw)([-_]|$)/i.test(v.lang)) : [];
+  hebrewVoices = all;
+  voice = all.find(v => v.name === voicePrefs.voice) || all.find(v => /hila|הילה/i.test(v.name)) || all[0] || null;
+  if (voice) document.getElementById('voiceNote').hidden = true;
+  onVoiceChange();
+}
+const canHear = key => recorded.has(key) || (!!voice && !voiceFailed);
+
+function setVoiceFailed(failed) {
+  if (voiceFailed === failed) return;
+  voiceFailed = failed;
+  document.getElementById('voiceNote').hidden = !failed;
+  onVoiceChange();
+}
+
+function speak(text) {
+  return new Promise(resolve => {
+    if (!voice) return resolve();
+    const u = new SpeechSynthesisUtterance(text);
+    u.voice = voice; u.lang = voice.lang.replace("_", "-"); u.rate = 0.85;
+    let started = false, done = false;
+    const finish = () => { if (done) return; done = true; clearTimeout(noStart); clearTimeout(tooLong); stopCurrent = null; resolve(); };
+    const noStart = setTimeout(() => { if (!started) { setVoiceFailed(true); synth.cancel(); finish(); } }, 7000);
+    const tooLong = setTimeout(finish, 12000);
+    u.onstart = () => { if (done) return; started = true; setVoiceFailed(false); };
+    u.onend = finish;
+    u.onerror = e => {
+      if (!done && e.error !== 'interrupted' && e.error !== 'canceled') setVoiceFailed(true);
+      finish();
+    };
+    stopCurrent = () => { synth.cancel(); finish(); };
+    synth.speak(u);
+  });
+}
+
+function playFile(key) {
+  return new Promise((resolve, reject) => {
+    const a = new Audio(recorded.get(key));
+    let done = false;
+    const finish = () => { if (done) return; done = true; stopCurrent = null; resolve(); };
+    const fail = () => { if (done) return; done = true; stopCurrent = null; recorded.delete(key); reject(); };
+    a.onended = finish; a.onerror = fail;
+    stopCurrent = () => { a.pause(); finish(); };
+    a.play().catch(fail);
+  });
+}
+
+function hush() { sayId++; if (stopCurrent) stopCurrent(); }
+
+// כל הקול במשחק עובר כאן: say('ask-letter', 'letter-alef')
+async function say(...keys) {
+  hush();
+  const id = sayId;
+  for (let i = 0; i < keys.length; i++) {
+    if (id !== sayId) return;
+    const key = keys[i], next = keys[i + 1];
+    if (recorded.has(key)) await playFile(key).catch(() => id === sayId ? speak(textOf(key)) : null);
+    // שם האות נאמר בתוך המשפט ולא לבד, כדי שהקול יבין שזו אות ויהגה אותה נכון
+    else if (/^(ask|meet)-letter$/.test(key) && next && !recorded.has(next)) { await speak(textOf(key) + ' ' + textOf(next)); i++; }
+    else await speak(textOf(key));
+  }
+}
+
+// בטלפון ובטאבלט הקולות מגיעים מהמכשיר עצמו, אז Edge לא יעזור שם
+if (matchMedia('(pointer: coarse)').matches) {
+  document.querySelectorAll('.voice-tip').forEach(t => t.textContent = 'להוסיף קול עברי בהגדרות המכשיר (המרת טקסט לדיבור)');
+}
+
+if (synth) {
+  findVoice();
+  if (synth.addEventListener) synth.addEventListener('voiceschanged', findVoice);
+}
+// בחלק מהדפדפנים רשימת הקולות נטענת באיחור
+setTimeout(() => { findVoice(); if (!voice) document.getElementById('voiceNote').hidden = false; }, 2500);
+
+/* ===== התקדמות (רק במכשיר הזה) ===== */
+const STORE = 'kids-game-progress';
+const fresh = () => ({
+  numbers: { max: 3, wins: 0 },               // עד איזו כמות הגענו
+  letters: { count: 4, wins: 0, known: {} },  // כמה אותיות פתוחות, וכמה הצלחות לכל אות
+  correct: { numbers: 0, letters: 0 },        // תשובות נכונות, לעמוד ההורים
+  collected: 0,                               // התפוחים שנאספו: כל התפוחים שנכנסו לסל, ותפוח אחד על כל אות
+});
+let progress = fresh();
+try {
+  const s = JSON.parse(localStorage.getItem(STORE));
+  if (s && s.numbers.max >= 3 && s.numbers.max <= 10 && s.letters.count >= 4 && s.letters.count <= LETTERS.length && s.letters.known) {
+    // שמירה מגרסה קודמת: apples היה מספר התשובות הנכונות
+    const { apples, ...rest } = s;
+    progress = { ...fresh(), ...(apples && { correct: apples, collected: apples.numbers + apples.letters }), ...rest };
+  }
+} catch (e) { /* אין שמירה, מתחילים מההתחלה */ }
+function save() { try { localStorage.setItem(STORE, JSON.stringify(progress)); } catch (e) { /* ממשיכים בלי שמירה */ } }
+
+const KNOWN_AFTER = 3;     // זיהויים בניסיון ראשון עד שאות נחשבת מוכרת
+const WINS_TO_ADVANCE = 5; // הצלחות בניסיון ראשון עד שמוסיפים מספר או אות
+
+/* ===== עזרים ===== */
+const $ = id => document.getElementById(id);
+const pick = list => list[Math.floor(Math.random() * list.length)];
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function shuffle(list) {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function button(className, text, onClick) {
+  const b = document.createElement('button');
+  b.className = className; b.textContent = text; b.onclick = onClick;
+  return b;
+}
+
+/* ===== המשחק ===== */
+let mode = null, roundId = 0, stars = 0, last = null, repeat = () => {};
+
+function drawStars() {
+  $('stars').replaceChildren(...[0, 1, 2, 3, 4].map(i => {
+    const s = document.createElement('span');
+    s.textContent = '★'; if (i < stars) s.className = 'on';
+    return s;
+  }));
+}
+
+function start(newMode) {
+  mode = newMode; stars = 0; last = null;
+  $('home').hidden = true; $('game').hidden = false;
+  $('game').className = 'screen ' + mode;
+  nextRound();
+}
+
+function goHome() {
+  roundId++; mode = null; onVoiceChange = () => {}; hush();
+  $('game').hidden = true; $('parents').hidden = true; $('home').hidden = false;
+  drawTotal();
+}
+
+function nextRound() {
+  roundId++;
+  onVoiceChange = () => {};
+  $('buddy').className = '';
+  if (stars === 5) stars = 0;
+  drawStars();
+  if (mode === 'numbers') numbersRound(); else lettersRound();
+}
+
+// שלוש אפשרויות. טעות: האפשרות מתעמעמת ומנסים שוב. הצלחה: ירוק, כוכב וממשיכים.
+function showOptions(options, answer, { onWrong, onRight, celebrate }) {
+  const id = roundId;
+  let firstTry = true, done = false;
+  $('options').replaceChildren(...shuffle(options).map(value => {
+    const b = button('option', value, async () => {
+      if (done || b.disabled) return;
+      if (value !== answer) {
+        firstTry = false; b.disabled = true; b.classList.add('tried');
+        onWrong(value);
+        return;
+      }
+      done = true;
+      b.classList.add('right');
+      $('buddy').className = 'happy';
+      stars++; drawStars();
+      const key = onRight(firstTry);
+      progress.correct[mode]++;
+      save();
+      await Promise.all([wait(1400), Promise.race([say(key, pick(['good-1', 'good-2', 'good-3'])), wait(6000)]), celebrate && celebrate()]);
+      if (id === roundId) nextRound();
+    });
+    return b;
+  }));
+}
+
+async function fillBasket(apples, basket) {
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const list = [...apples.querySelectorAll('.apple')];
+  const gap = Math.min(220, 1300 / list.length), fly = 650;
+  const { left, top, width: w, height: h } = basket.getBoundingClientRect();
+  list.forEach((a, i) => {
+    a.classList.remove('counted');
+    a.style.pointerEvents = 'none';
+    const box = a.getBoundingClientRect();
+    // עד חמישה בשורה בתוך הסלסלה, והשורה האחורית מעט גבוהה יותר
+    const inRow = Math.min(5, i < 5 ? list.length : list.length - 5), col = i % 5;
+    const x = left + w * (0.52 + (col - (inRow - 1) / 2) * 0.125) - (box.left + box.width / 2);
+    const y = top + h * (list.length > 5 && i < 5 ? 0.36 : 0.45) - (box.top + box.height / 2);
+    const size = w * 0.24 / (box.width * 0.8);
+    a.animate([
+      { transform: 'none' },
+      { transform: `translate(${x * 0.5}px, ${Math.min(0, y) - box.height * 0.6}px) scale(${(1 + size) / 2}) rotate(-20deg)`, offset: 0.5 },
+      { transform: `translate(${x}px, ${y}px) scale(${size})` },
+    ], { duration: still ? 0 : fly, delay: still ? 0 : 350 + i * gap, easing: 'ease-in-out', fill: 'forwards' });
+  });
+  await wait(350 + list.length * gap + fly + 700);
+}
+
+function numbersRound() {
+  const p = progress.numbers;
+  let n;
+  do n = 1 + Math.floor(Math.random() * p.max); while (n === last);
+  last = n;
+
+  // שורות של עד חמישה; נגיעה בתפוח מסמנת אותו, כדי לעזור לספור
+  const apples = document.createElement('div');
+  apples.className = 'apples';
+  for (let i = 0; i < n; i++) {
+    if (i % 5 === 0) apples.append(document.createElement('div'));
+    const a = button('apple', '', () => a.classList.toggle('counted'));
+    a.setAttribute('aria-label', 'תפוח');
+    apples.lastChild.append(a);
+  }
+  const basket = document.createElement('div');
+  basket.className = 'basket';
+  basket.innerHTML = '<div></div><div class="front"></div>';
+  const orchard = document.createElement('div');
+  orchard.className = 'orchard';
+  orchard.append(apples, basket);
+  $('question').replaceChildren(orchard);
+
+  const others = shuffle(Array.from({ length: p.max }, (_, i) => i + 1).filter(x => x !== n)).slice(0, 2);
+  repeat = () => say('ask-count');
+  showOptions([n, ...others], n, {
+    onWrong: () => say('try-again', 'ask-count'),
+    onRight: firstTry => {
+      if (firstTry && p.max < 10 && ++p.wins >= WINS_TO_ADVANCE) { p.max++; p.wins = 0; }
+      progress.collected += n;
+      return 'number-' + n;
+    },
+    celebrate: () => fillBasket(apples, basket),
+  });
+  repeat();
+}
+
+const lookAlike = (a, b) => SIMILAR.some(g => g.includes(a.char) && g.includes(b.char));
+
+function lettersRound() {
+  const p = progress.letters;
+  const open = LETTERS.slice(0, p.count);
+  // אות חדשה קודם, אחר כך יותר מהאותיות שעוד לא בטוחות
+  const unseen = open.find(l => !(l.key in p.known));
+  const pool = open.filter(l => l !== last).flatMap(l => (p.known[l.key] || 0) < KNOWN_AFTER ? [l, l, l] : [l]);
+  const target = unseen || pick(pool);
+  last = target;
+  if (unseen) meetLetter(target); else askLetter(target);
+}
+
+// היכרות: האות לבדה, גדולה, עם השם שלה. נוגעים בה וממשיכים.
+function meetLetter(target) {
+  $('options').replaceChildren();
+  $('question').replaceChildren(button('meet', target.char, () => {
+    progress.letters.known[target.key] = 0; save();
+    roundId++;
+    askLetter(target);
+  }));
+  repeat = () => say('meet-letter', target.key);
+  repeat();
+}
+
+function askLetter(target) {
+  const p = progress.letters;
+  const others = [];
+  for (const l of shuffle(LETTERS.slice(0, p.count))) {
+    if (others.length < 2 && l !== target && ![target, ...others].some(o => lookAlike(o, l))) others.push(l);
+  }
+  // כשאין קול, מציגים את האות עצמה ומחפשים אחת זהה
+  const drawTarget = () => {
+    const b = button('listen', canHear(target.key) ? '🔊\uFE0E' : target.char, () => repeat());
+    b.setAttribute('aria-label', 'לשמוע שוב');
+    $('question').replaceChildren(b);
+  };
+  onVoiceChange = drawTarget;
+  drawTarget();
+
+  repeat = () => say('ask-letter', target.key);
+  showOptions([target, ...others].map(l => l.char), target.char, {
+    onWrong: () => say('try-again', 'ask-letter', target.key),
+    onRight: firstTry => {
+      if (firstTry) {
+        // בלי קול האות מוצגת על המסך, וזו התאמה ולא זיהוי
+        if (canHear(target.key)) p.known[target.key]++;
+        if (p.count < LETTERS.length && ++p.wins >= WINS_TO_ADVANCE) { p.count++; p.wins = 0; }
+      }
+      progress.collected++;
+      return target.key;
+    },
+  });
+  repeat();
+}
+
+$('goNumbers').onclick = () => start('numbers');
+$('goLetters').onclick = () => start('letters');
+$('back').onclick = goHome;
+$('again').onclick = () => repeat();
+
+/* ===== שם הילד =====
+   נשמר רק בדפדפן, בנפרד מההתקדמות (איפוס לא מוחק אותו).
+   לא מוקרא בקול: הקול של Edge מגיע מהאינטרנט, והשם היה נשלח לשם. */
+const NAME_STORE = 'kids-game-name';
+let childName = null; // null: עוד לא נשאל. ריק: בחרו להמשיך בלי שם
+try { childName = localStorage.getItem(NAME_STORE); } catch (e) { /* אין שמירה */ }
+function setName(name) {
+  childName = name.trim();
+  try { localStorage.setItem(NAME_STORE, childName); } catch (e) { /* ממשיכים בלי שמירה */ }
+  drawName();
+}
+// השם שהוזן הוא גם שם הדרקון. בלי שם: מילי
+function drawName() { $('heroName').textContent = childName || 'מילי'; }
+function leaveWelcome(name) { setName(name); $('firstName').blur(); $('welcome').hidden = true; $('home').hidden = false; }
+$('nameForm').onsubmit = e => {
+  e.preventDefault();
+  if ($('firstName').value.trim()) leaveWelcome($('firstName').value); else $('firstName').focus();
+};
+$('skipName').onclick = () => leaveWelcome('');
+$('editName').oninput = () => setName($('editName').value);
+drawName();
+if (childName === null) { $('home').hidden = true; $('welcome').hidden = false; }
+
+/* ===== אוסף התפוחים ועמוד ההורים ===== */
+function drawTotal() { $('total').textContent = progress.collected; }
+
+function drawParents() {
+  const { numbers, letters, correct } = progress;
+  $('pTotals').textContent = `${correct.numbers + correct.letters} בסך הכול: ${correct.numbers} במספרים, ${correct.letters} באותיות`;
+  $('pNumbers').textContent = numbers.max === 10 ? 'ספירה עד 10, כל המספרים במשחק' : `ספירה עד ${numbers.max} בשלב הזה`;
+  const knows = LETTERS.filter(l => letters.known[l.key] >= KNOWN_AFTER);
+  const practice = LETTERS.filter(l => letters.known[l.key] < KNOWN_AFTER);
+  const later = LETTERS.filter(l => !(l.key in letters.known));
+  const fill = (id, list, className, empty) => $(id).replaceChildren(...(list.length ? list.map(l => {
+    const chip = document.createElement('span'); chip.className = className; chip.textContent = l.char;
+    if (className === 'practice') {
+      // נקודה מלאה לכל זיהוי שנספר
+      const done = letters.known[l.key], dots = document.createElement('i');
+      for (let i = 0; i < KNOWN_AFTER; i++) dots.append(Object.assign(document.createElement('b'), { className: i < done ? 'on' : '' }));
+      chip.append(dots);
+      chip.setAttribute('role', 'img');
+      chip.setAttribute('aria-label', `${l.char}: ${done} מתוך ${KNOWN_AFTER}`);
+    }
+    return chip;
+  }) : [Object.assign(document.createElement('em'), { textContent: empty })]));
+  $('goVoice').hidden = !voice; $('pVoiceNone').hidden = !!voice;
+  $('pNoVoice').hidden = LETTERS.some(l => canHear(l.key));
+  fill('pKnows', knows, 'knows', 'עוד אין');
+  fill('pPractice', practice, 'practice', 'אין כרגע');
+  fill('pLater', later, '', 'כל האותיות כבר הופיעו');
+}
+
+/* ===== עמוד ההגייה ===== */
+// כל גרסאות הכתיב לכל אות. ברירת המחדל היא זו שכתובה ב-LETTERS
+const SPELLINGS = {
+  א: ['אָלֶף', 'אלף', 'אָאלֶף'],
+  ב: ['בֵּית', 'בית', 'בֵּיט', 'בט'],
+  ל: ['לָמֶד', 'למד', 'לאמד', 'לָאמֶד'],
+  ש: ['שִׁין', 'שין', 'שׁין', 'שִׁיִן'],
+  מ: ['מֵם', 'מם', 'מֶם'],
+  ג: ['גִּימֶל', 'גימל', 'גִימֵל'],
+  ד: ['דָּלֶת', 'דלת', 'דאלֶת'],
+  י: ['יוֹד', 'יוד', 'יוּד'],
+  ה: ['הֵא', 'הא', 'הֵי'],
+  נ: ['נוּן', 'נון', 'נוּוּן'],
+  ר: ['רֵישׁ', 'ריש', 'רֶישׁ'],
+  ת: ['תָּו', 'תו', 'תָּב', 'טאב'],
+  ק: ['קוֹף', 'קוף', 'קוּף'],
+  ע: ['עַיִן', 'עין', 'עַאיִן'],
+  ו: ['וָו', 'וו', 'וָאב', 'ואו'],
+  פ: ['פֵּא', 'פא', 'פֵּה', 'פֵּאי'],
+  ס: ['סָמֶךְ', 'סמך', 'סאמֶך'],
+  ח: ['חֵית', 'חית', 'חֶת', 'חט'],
+  כ: ['כַּף', 'כף', 'קאף'],
+  ז: ['זַיִן', 'זין', 'זַאיִן'],
+  ט: ['טֵית', 'טית', 'טֶת', 'טט'],
+  צ: ['צָדִי', 'צדי', 'צאדי', 'צָדִיק', 'צֵאדיק'],
+};
+function saveVoice() { try { localStorage.setItem(VOICE_STORE, JSON.stringify(voicePrefs)); } catch (e) { /* ממשיכים בלי שמירה */ } }
+const sample = key => say('ask-letter', key, key); // כמו במשחק: קודם במשפט, ואז לבד
+function choices(options, chosen, onPick) {
+  const buttons = options.map(o => button(o.value === chosen ? 'chosen' : '', o.label, () => {
+    buttons.forEach(b => b.className = ''); buttons[options.indexOf(o)].className = 'chosen';
+    onPick(o.value);
+  }));
+  return buttons;
+}
+function drawVoicePage() {
+  $('voiceChoice').replaceChildren(...choices(
+    hebrewVoices.map(v => ({ value: v.name, label: (v.name.match(/[א-ת]+/) || [v.name])[0] })), voice && voice.name,
+    name => { voicePrefs.voice = name; saveVoice(); findVoice(); sample(LETTERS[2].key); }));
+  $('spellings').replaceChildren(...LETTERS.map(l => {
+    const row = document.createElement('div'), letter = document.createElement('strong'), list = document.createElement('div');
+    row.className = 'spell'; letter.textContent = l.char; list.className = 'variants';
+    list.append(...choices(SPELLINGS[l.char].map(t => ({ value: t, label: t })), textOf(l.key),
+      text => { voicePrefs.spell[l.key] = text; saveVoice(); sample(l.key); }));
+    row.append(letter, list);
+    return row;
+  }));
+}
+$('goVoice').onclick = () => { drawVoicePage(); $('parents').hidden = true; $('voicePage').hidden = false; scrollTo(0, 0); };
+$('voiceBack').onclick = () => { hush(); $('voicePage').hidden = true; $('parents').hidden = false; scrollTo(0, 0); };
+
+const RESET_TEXT = $('reset').textContent;
+$('goParents').onclick = () => { drawParents(); $('editName').value = childName || ''; $('home').hidden = true; $('parents').hidden = false; scrollTo(0, 0); };
+$('parentsBack').onclick = goHome;
+drawTotal();
+
+// איפוס בשתי לחיצות, כדי שלא יקרה בטעות
+let resetTimer = 0;
+function calmReset() { $('reset').textContent = RESET_TEXT; $('reset').className = ''; }
+$('reset').onclick = () => {
+  if (resetTimer) {
+    clearTimeout(resetTimer); resetTimer = 0;
+    progress = fresh(); save();
+    calmReset();
+    drawParents();
+    return;
+  }
+  $('reset').textContent = 'לחיצה נוספת תמחק את כל ההתקדמות, בלי אפשרות לשחזר';
+  $('reset').className = 'sure';
+  resetTimer = setTimeout(() => { resetTimer = 0; calmReset(); }, 4000);
+};
+</script>
+</body>
+</html>
