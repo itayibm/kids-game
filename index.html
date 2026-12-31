@@ -26,9 +26,10 @@
   /* מסך פתיחה */
   /* הדרקון שנבחר גדול ובאמצע, והשני קטן לידו: נגיעה בו מחליפה ביניהם */
   .hero { position: relative; flex: none; --h: min(32vh, 380px); height: var(--h); margin-top: 1vh; }
-  .hero button { position: absolute; bottom: 0; left: 50%; height: 100%; padding: 0; background: none; border-radius: 24px; transform: translateX(-50%); }
-  .hero button:not(.chosen) { height: 48%; left: calc(50% + var(--h) * .58); transform: none; }
-  .hero img { display: block; height: 100%; }
+  /* מידות מפורשות: ב-Safari רוחב שנגזר מגובה התמונה לא תמיד מתעדכן אחרי החלפה */
+  .hero button { position: absolute; bottom: 0; left: 50%; --d: var(--h); height: var(--d); width: calc(var(--d) * 1.12); padding: 0; background: none; border-radius: 24px; transform: translateX(-50%); }
+  .hero button:not(.chosen) { --d: calc(var(--h) * .48); left: calc(50% + var(--h) * .58); transform: none; }
+  .hero img { display: block; width: 100%; height: 100%; object-fit: contain; }
   .hero-name { text-align: center; font-size: clamp(36px, 7vmin, 64px); line-height: 1.2; color: #b52a7c; overflow-wrap: anywhere; }
   .hero-name.blue { color: #1668b8; }
   .choices { flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; align-content: center; gap: 5vmin; }
@@ -40,7 +41,7 @@
   @media (orientation: portrait) {
     .choices { flex-direction: column; flex-wrap: nowrap; gap: 2.5vmin; }
     .choice { width: min(88vw, 31vh); }
-    .hero { --h: min(22vh, 43vw); }
+    .hero { --h: min(22vh, 40vw); }
   }
   @media (orientation: landscape) { .choices { flex-wrap: nowrap; gap: 2.5vw; } .choice { width: min(30vw, 58vh); } }
   /* עולם המילים: התמונה אפורה עם מנעול עד שיש מספיק אותיות מוכרות */
@@ -121,6 +122,13 @@
   #skipName { background: none; text-decoration: underline; padding: 10px; font-size: 16px; color: #3d4c70; }
   #parents .name-input { width: min(100%, 340px); font-size: 24px; text-align: start; }
 
+  /* בחירת גיל: בכניסה הראשונה, ובעמוד ההורים */
+  #ageStep { align-items: center; justify-content: center; gap: 4vmin; text-align: center; }
+  #ageStep h1 { font-size: clamp(30px, 6vmin, 52px); }
+  #ageStep img { height: min(30vh, 300px); }
+  #ageButtons { display: flex; gap: 3vmin; }
+  #ageButtons button { width: min(20vmin, 170px); height: min(20vmin, 170px); border-radius: 28px; background: #fff; font-weight: bold; font-size: min(12vmin, 100px); line-height: 1; padding: 0; }
+
   /* עמוד להורים */
   .page { height: auto; min-height: 100%; max-width: 760px; margin: 0 auto; gap: 18px; font-size: 19px; line-height: 1.5; }
   .page header { display: flex; align-items: center; justify-content: space-between; }
@@ -177,8 +185,7 @@
     .numbers .apple { width: min(13vmin, 130px); height: min(13vmin, 130px); background-size: 86%; }
     .numbers .apples { gap: 1vmin; }
     .numbers .basket { width: min(25vmin, 280px); }
-    .numbers .option { width: min(23vmin, 220px); height: min(23vmin, 220px); }
-    .numbers #options { min-height: 0; }
+    .numbers #options { --s: min(23vmin, 220px); min-height: 0; }
   }
 
   /* תיבת האוצר: כמו הסל, שתי שכבות של אותה תמונה והאות נכנסת ביניהן */
@@ -208,16 +215,18 @@
   @media (orientation: landscape) {
     .words .chest { --w: min(36vmin, 380px); }
     .slots b { width: min(16vmin, 130px); height: min(16vmin, 130px); }
-    .words .option { width: min(22vmin, 200px); height: min(22vmin, 200px); }
-    .words #options { min-height: 0; }
+    .words #options { --s: min(22vmin, 200px); min-height: 0; }
     .builder { gap: 2vmin; }
   }
 
-  #options { display: flex; justify-content: center; gap: 4vmin; padding: 2vmin 0 3vmin; min-height: calc(min(27vmin, 220px) + 5vmin); }
+  #options { --s: min(27vmin, 220px); display: flex; justify-content: center; gap: 4vmin; padding: 2vmin 0 3vmin; min-height: calc(var(--s) + 5vmin); }
+  /* ארבע או חמש אפשרויות (גיל 6 ומעלה) */
+  #game #options.n4 { --s: min(20.5vmin, 190px); gap: 2.8vmin; }
+  #game #options.n5 { --s: min(16.8vmin, 170px); gap: 2vmin; }
   #options:empty { display: none; }
   .option {
-    width: min(27vmin, 220px); height: min(27vmin, 220px); border-radius: 32px; background: #fff;
-    font-weight: bold; font-size: min(17vmin, 140px); line-height: 1; transition: transform .2s, background .2s;
+    width: var(--s); height: var(--s); padding: 0; border-radius: 32px; background: #fff;
+    font-weight: bold; font-size: calc(var(--s) * .63); line-height: 1; transition: transform .2s, background .2s;
   }
   .option.tried { opacity: .25; cursor: default; }
   .option.right { background: #4cc98a; transform: scale(1.12); }
@@ -228,7 +237,7 @@
     #buddy { height: 54px; }
     .choice { border-width: 4px; border-radius: 24px; }
     .option { border-radius: 22px; }
-    .hero { --h: min(22vh, 43vw); }
+    .hero { --h: min(22vh, 40vw); }
     .hero-name { font-size: 32px; }
     #voiceNote { font-size: 13px; padding: 7px 12px; }
     .parents button { padding: 8px; }
@@ -255,6 +264,12 @@
   <button id="skipName">להמשיך בלי שם</button>
 </main>
 
+<main id="ageStep" class="screen" hidden>
+  <img alt="" draggable="false">
+  <h1>מה הגיל שלך?</h1>
+  <div id="ageButtons"></div>
+</main>
+
 <main id="home" class="screen">
   <div id="collected"><img src="apple.png" alt="תפוחים שנאספו" draggable="false"><span id="total">0</span></div>
   <div class="hero dragons"></div>
@@ -273,6 +288,7 @@
 <main id="parents" class="screen page" hidden>
   <header><h1>ההתקדמות</h1><button id="parentsBack" class="round" aria-label="חזרה למסך הפתיחה">✕</button></header>
   <section><h2><label for="editName">שם</label></h2><input id="editName" class="name-input" maxlength="20" dir="auto" autocomplete="off" spellcheck="false" placeholder="בלי שם"></section>
+  <section><h2>רמה מומלצת לגיל</h2><div id="pAge" class="variants"></div><p id="pAgeText"></p><p>אפשר לבחור גם רמה אחרת, לפי מה שמתאים. שינוי הרמה לא מוחק שום התקדמות.</p></section>
   <section id="pVoice"><h2>הקול של האותיות</h2><p id="pVoiceNone">בדפדפן הזה אין קול עברי.</p><button id="goVoice" class="soft">לשמוע ולבחור הגייה</button></section>
   <section><h2>תשובות נכונות</h2><p id="pTotals"></p></section>
   <section><h2>מספרים</h2><p id="pNumbers"></p></section>
@@ -494,7 +510,7 @@ setTimeout(() => { voicesChecked = true; findVoice(); }, 2500);
 const STORE = 'kids-game-progress';
 const fresh = () => ({
   numbers: { max: 3, wins: 0 },               // עד איזו כמות הגענו
-  letters: { count: 4, wins: 0, known: {} },  // כמה אותיות פתוחות, וכמה הצלחות לכל אות
+  letters: { count: 3, wins: 0, known: {} },  // כמה אותיות פתוחות, וכמה הצלחות לכל אות
   correct: { numbers: 0, letters: 0, words: 0 },        // תשובות נכונות, לעמוד ההורים
   // המפה של כל עולם: על איזו אבן הדרקון, כמה כוכבים נאספו לאבן הבאה, וכמה פעמים הגיע לטירה
   map: { numbers: { step: 0, stars: 0, flags: 0 }, letters: { step: 0, stars: 0, flags: 0 }, words: { step: 0, stars: 0, flags: 0 } },
@@ -505,7 +521,7 @@ const fresh = () => ({
 let progress = fresh();
 try {
   const s = JSON.parse(localStorage.getItem(STORE));
-  if (s && s.numbers.max >= 3 && s.numbers.max <= 10 && s.letters.count >= 4 && s.letters.count <= LETTERS.length && s.letters.known) {
+  if (s && s.numbers.max >= 3 && s.numbers.max <= 10 && s.letters.count >= 3 && s.letters.count <= LETTERS.length && s.letters.known) {
     // שמירה מגרסה קודמת: apples היה מספר התשובות הנכונות
     const { apples, ...rest } = s;
     progress = { ...fresh(), ...(apples && { correct: apples, collected: apples.numbers + apples.letters }), ...rest };
@@ -513,6 +529,37 @@ try {
   }
 } catch (e) { /* אין שמירה, מתחילים מההתחלה */ }
 function save() { try { localStorage.setItem(STORE, JSON.stringify(progress)); } catch (e) { /* ממשיכים בלי שמירה */ } }
+
+/* ===== רמה לפי גיל =====
+   numbers, letters: עד איזו כמות סופרים וכמה אותיות פתוחות מההתחלה. מכאן מתקדמים לפי ההצלחות.
+   options: כמה אפשרויות בכל שאלה. similar: גם אותיות דומות יחד.
+   spell: במילים שומעים את המילה ובונים לבד, בלי לשמוע כל אות (letters של המילה מתוך spell אפשרויות).
+   הגיל נשמר רק בדפדפן. מי ששיחק לפני שנוספה הבחירה: גיל 5. */
+const LEVELS = {
+  4: { numbers: 3, letters: 3, options: 2, text: 'ספירה עד 3 בהתחלה, 3 אותיות ראשונות, ובחירה מתוך 2.' },
+  5: { numbers: 3, letters: 4, options: 3, text: 'ספירה עד 3 בהתחלה, 4 אותיות ראשונות, ובחירה מתוך 3.' },
+  6: { numbers: 6, letters: 10, options: 4, similar: true, spell: 4, text: 'ספירה עד 6 בהתחלה, 10 אותיות, ובחירה מתוך 4, גם בין אותיות דומות. במילים שומעים את המילה ובונים אותה לבד.' },
+  7: { numbers: 10, letters: 22, options: 4, similar: true, spell: 5, text: 'ספירה עד 10, כל האותיות, ובחירה מתוך 4, גם בין אותיות דומות. במילים שומעים את המילה ובונים אותה לבד, עם יותר אותיות לבחירה.' },
+};
+const AGE_STORE = 'kids-game-age';
+let age = 5;
+try { if (LEVELS[localStorage.getItem(AGE_STORE)]) age = +localStorage.getItem(AGE_STORE); } catch (e) { /* אין שמירה */ }
+const level = () => LEVELS[age];
+function setAge(value) {
+  age = value;
+  try { localStorage.setItem(AGE_STORE, age); } catch (e) { /* ממשיכים בלי שמירה */ }
+}
+// ההתקדמות עצמה נשמרת בנפרד מהרמה, כדי שאפשר יהיה לשנות גיל ולחזור
+const topNumber = () => Math.max(progress.numbers.max, level().numbers);
+const letterCount = () => Math.max(progress.letters.count, level().letters);
+// שני סיבובים רצופים עם טעות: אפשרות אחת פחות לשלושת הסיבובים הבאים
+let hard = 0, easier = 0;
+function tally(firstTry) {
+  if (easier) easier--;
+  if (firstTry) hard = 0;
+  else if (++hard === 2) { hard = 0; easier = 3; }
+}
+const optionCount = (count = level().options) => Math.max(2, count - (easier ? 1 : 0));
 
 const KNOWN_AFTER = 3;     // זיהויים בניסיון ראשון עד שאות נחשבת מוכרת
 const WINS_TO_ADVANCE = 5; // הצלחות בניסיון ראשון עד שמוסיפים מספר או אות
@@ -571,6 +618,7 @@ function nextRound() {
 function showOptions(options, answer, { onWrong, onRight, celebrate, next }) {
   const id = roundId;
   let firstTry = true, done = false;
+  $('options').className = 'n' + options.length;
   $('options').replaceChildren(...shuffle(options).map(value => {
     const b = button('option', value, async () => {
       if (done || b.disabled) return;
@@ -583,24 +631,31 @@ function showOptions(options, answer, { onWrong, onRight, celebrate, next }) {
       b.classList.add('right');
       if (next) {
         await Promise.all([Promise.race([say(...onRight(firstTry)), wait(6000)]), celebrate()]);
-        if (id === roundId) next();
+        if (id === roundId) next(firstTry);
         return;
       }
-      $('buddy').className = 'happy';
-      stars++; drawStars();
-      // הצעד נשמר מיד, כדי שיציאה באמצע החגיגה לא תבטל אותו
-      const place = progress.map[mode], from = place.step, moved = stars >= STARS[mode];
-      place.stars = moved ? 0 : stars;
-      if (moved && ++place.step === STEPS) { place.step = 0; place.flags++; }
-      const key = onRight(firstTry);
-      progress.correct[mode]++;
-      if (progress.meal.rest) progress.meal.rest--;
-      save();
-      await Promise.all([wait(1400), Promise.race([say(...key, pick(['good-1', 'good-2', 'good-3'])), wait(6000)]), celebrate && celebrate()]);
-      if (id === roundId) { if (moved) openMap(mode, from); else nextRound(); }
+      tally(firstTry);
+      winRound(() => onRight(firstTry), celebrate);
     });
     return b;
   }));
+}
+
+// סוף סיבוב מוצלח: כוכב, צעד במפה כשהגיע הזמן, שבח וחגיגה, והסיבוב הבא
+async function winRound(onRight, celebrate) {
+  const id = roundId;
+  $('buddy').className = 'happy';
+  stars++; drawStars();
+  // הצעד נשמר מיד, כדי שיציאה באמצע החגיגה לא תבטל אותו
+  const place = progress.map[mode], from = place.step, moved = stars >= STARS[mode];
+  place.stars = moved ? 0 : stars;
+  if (moved && ++place.step === STEPS) { place.step = 0; place.flags++; }
+  const key = onRight();
+  progress.correct[mode]++;
+  if (progress.meal.rest) progress.meal.rest--;
+  save();
+  await Promise.all([wait(1400), Promise.race([say(...key, pick(['good-1', 'good-2', 'good-3'])), wait(6000)]), celebrate && celebrate()]);
+  if (id === roundId) { if (moved) openMap(mode, from); else nextRound(); }
 }
 
 // האות עולה מהכפתור מעל התיבה, ואז צונחת לתוכה מאחורי הדופן הקדמית
@@ -648,7 +703,8 @@ async function fillBasket(apples, basket) {
 function numbersRound() {
   const p = progress.numbers;
   let n;
-  do n = 1 + Math.floor(Math.random() * p.max); while (n === last);
+  const max = topNumber();
+  do n = 1 + Math.floor(Math.random() * max); while (n === last);
   last = n;
 
   // שורות של עד חמישה; נגיעה בתפוח מסמנת אותו, כדי לעזור לספור
@@ -668,12 +724,12 @@ function numbersRound() {
   orchard.append(apples, basket);
   $('question').replaceChildren(orchard);
 
-  const others = shuffle(Array.from({ length: p.max }, (_, i) => i + 1).filter(x => x !== n)).slice(0, 2);
+  const others = shuffle(Array.from({ length: max }, (_, i) => i + 1).filter(x => x !== n)).slice(0, optionCount() - 1);
   repeat = () => say('ask-count');
   showOptions([n, ...others], n, {
     onWrong: () => say('try-again', 'ask-count'),
     onRight: firstTry => {
-      if (firstTry && p.max < 10 && ++p.wins >= WINS_TO_ADVANCE) { p.max++; p.wins = 0; }
+      if (firstTry && max < 10 && ++p.wins >= WINS_TO_ADVANCE) { p.max = max + 1; p.wins = 0; }
       progress.collected += n;
       return ['number-' + n];
     },
@@ -683,12 +739,20 @@ function numbersRound() {
 }
 
 const lookAlike = (a, b) => SIMILAR.some(g => g.includes(a.char) && g.includes(b.char));
+// אותיות לבחירה ליד האות הנכונה. ברמות הגבוהות אחת מהן דומה לה, ובשאר אין דומות בכלל
+function otherLetters(target, from, count) {
+  const list = shuffle(from.filter(l => l !== target)), others = [];
+  if (level().similar) list.sort((a, b) => lookAlike(b, target) - lookAlike(a, target)).splice(1, 0, ...shuffle(list.splice(1)));
+  for (const l of list) if (others.length < count && (level().similar || ![target, ...others].some(o => lookAlike(o, l)))) others.push(l);
+  return others;
+}
 
 function lettersRound() {
   const p = progress.letters;
-  const open = LETTERS.slice(0, p.count);
+  const open = LETTERS.slice(0, letterCount());
   // אות חדשה קודם, אחר כך יותר מהאותיות שעוד לא בטוחות
-  const unseen = open.find(l => !(l.key in p.known));
+  // ברמות הגבוהות האותיות כבר מוכרות, אז שואלים ישר בלי היכרות
+  const unseen = !level().spell && open.find(l => !(l.key in p.known));
   const pool = open.filter(l => l !== last).flatMap(l => (p.known[l.key] || 0) < KNOWN_AFTER ? [l, l, l] : [l]);
   const target = unseen || pick(pool);
   last = target;
@@ -709,10 +773,8 @@ function meetLetter(target) {
 
 function askLetter(target) {
   const p = progress.letters;
-  const others = [];
-  for (const l of shuffle(LETTERS.slice(0, p.count))) {
-    if (others.length < 2 && l !== target && ![target, ...others].some(o => lookAlike(o, l))) others.push(l);
-  }
+  p.known[target.key] = p.known[target.key] || 0;
+  const others = otherLetters(target, LETTERS.slice(0, letterCount()), optionCount() - 1);
   // נגיעה בתיבה משמיעה שוב. כשאין קול, האות כתובה על השלט של התיבה ומחפשים אחת זהה
   const drawTarget = () => {
     const b = button('chest', '', () => repeat());
@@ -731,7 +793,7 @@ function askLetter(target) {
       if (firstTry) {
         // בלי קול האות מוצגת על המסך, וזו התאמה ולא זיהוי
         if (canHear(target.key)) p.known[target.key]++;
-        if (p.count < LETTERS.length && ++p.wins >= WINS_TO_ADVANCE) { p.count++; p.wins = 0; }
+        if (letterCount() < LETTERS.length && ++p.wins >= WINS_TO_ADVANCE) { p.count = letterCount() + 1; p.wins = 0; }
       }
       progress.collected++;
       return ['meet-letter', target.key];
@@ -746,7 +808,10 @@ function askLetter(target) {
 const ALL_WORDS = new URLSearchParams(location.search).has('words');
 const WORDS_TO_OPEN = 3; // כמה מילים צריכות להיות אפשריות כדי שהעולם ייפתח
 const letterOf = char => LETTERS.find(l => l.char === char);
-const openWords = () => ALL_WORDS ? WORDS : WORDS.filter(w => [...w.chars].every(c => progress.letters.known[letterOf(c).key] >= KNOWN_AFTER));
+// בגיל 6 ומעלה מספיק שהאותיות פתוחות, בלי לחכות שיזוהו קודם במשחק האותיות
+const openWords = () => ALL_WORDS ? WORDS : WORDS.filter(w => [...w.chars].every(c => level().spell ? LETTERS.indexOf(letterOf(c)) < letterCount() : progress.letters.known[letterOf(c).key] >= KNOWN_AFTER));
+// אותיות שנשמעות אותו דבר: כשבונים מילה לפי השמיעה הן לא מופיעות יחד, כי אי אפשר לדעת מי מהן נכונה
+const SAME_SOUND = ['תט', 'כק', 'חכ', 'בו', 'אהע', 'שס'];
 const wordsOpen = () => openWords().length >= WORDS_TO_OPEN;
 
 const pictureOf = word => Object.assign(new Image(), { src: word.picture, alt: '', draggable: false });
@@ -763,17 +828,39 @@ function wordsRound() {
   slots.append(...[...word.chars].map(() => document.createElement('b')));
   builder.append(chest, slots);
   $('question').replaceChildren(builder);
-  placeLetter(word, 0, slots, chest);
+  if (level().spell) spellLetter(word, 0, slots, chest); else placeLetter(word, 0, slots, chest);
+}
+
+// גיל 6 ומעלה: שומעים את המילה, ומוצאים לבד כל אות לפי הסדר
+function spellLetter(word, i, slots, chest) {
+  const target = letterOf(word.chars[i]), slot = slots.children[i], id = roundId;
+  const from = LETTERS.slice(0, ALL_WORDS ? LETTERS.length : letterCount());
+  const others = shuffle(from.filter(l => l !== target && !SAME_SOUND.some(g => g.includes(l.char) && g.includes(target.char)))).slice(0, optionCount(level().spell) - 1);
+  slot.className = 'now';
+  onVoiceChange = () => { if (!recorded.has('word-' + word.id) && (!voice || voiceFailed)) { slot.classList.add('hint'); slot.textContent = target.char; } };
+  onVoiceChange();
+  repeat = () => say('word-' + word.id, 'slow-' + word.id);
+  showOptions([target, ...others].map(l => l.char), target.char, {
+    onWrong: () => { word.missed = true; say('try-again', 'slow-' + word.id); },
+    onRight: () => { onVoiceChange = () => {}; progress.collected++; save(); return ['meet-letter', target.key]; },
+    celebrate: () => fillSlot(slot, document.querySelector('.option.right'), target.char),
+    next: async () => {
+      if (i + 1 < word.chars.length) return spellLetter(word, i + 1, slots, chest);
+      tally(!word.missed);
+      const all = [...slots.children];
+      say('slow-' + word.id);
+      for (const b of all) { b.classList.add('lit'); await wait(1600 / all.length); }
+      if (id !== roundId) return;
+      winRound(() => { progress.words[word.id] = (progress.words[word.id] || 0) + 1; return ['word-' + word.id]; }, () => openChest(chest, word));
+    },
+  });
+  if (!i) { word.missed = false; say('build-word', 'word-' + word.id); } else say('slow-' + word.id);
 }
 
 // שלב א: אות אחרי אות, כל אחת עפה למקום שלה
 function placeLetter(word, i, slots, chest) {
   const target = letterOf(word.chars[i]), slot = slots.children[i];
-  const seen = LETTERS.filter(l => ALL_WORDS || l.key in progress.letters.known);
-  const others = [];
-  for (const l of shuffle(seen)) {
-    if (others.length < 2 && l !== target && ![target, ...others].some(o => lookAlike(o, l))) others.push(l);
-  }
+  const others = otherLetters(target, LETTERS.filter(l => ALL_WORDS || l.key in progress.letters.known), optionCount() - 1);
   slot.className = 'now';
   // כשאין קול, האות מופיעה בהיר במקום שלה ומחפשים אחת זהה
   onVoiceChange = () => { if (!canHear(target.key)) { slot.classList.add('hint'); slot.textContent = target.char; } };
@@ -822,7 +909,7 @@ function guessWord(word, slots, chest) {
   // ציורים של מילים שנשמעות אחרת: לא אותה אות ראשונה, ולא מילה בתוך מילה
   const others = [];
   for (const w of shuffle(WORDS)) {
-    if (others.length < 2 && ![word, ...others].some(o => o.chars[0] === w.chars[0] || o.chars.includes(w.chars) || w.chars.includes(o.chars))) others.push(w);
+    if (others.length < optionCount() - 1 && ![word, ...others].some(o => o.chars[0] === w.chars[0] || o.chars.includes(w.chars) || w.chars.includes(o.chars))) others.push(w);
   }
   showOptions([word, ...others].map(w => w.picture), word.picture, {
     onWrong: sayWord,
@@ -1126,7 +1213,12 @@ function setName(name) {
 }
 // השם שהוזן הוא גם שם הדרקון. בלי שם: מילי או רני
 function drawName() { $('heroName').textContent = childName || dragon.name; $('heroName').classList.toggle('blue', dragon.id === 'blue'); }
-function leaveWelcome(name) { setName(name); $('firstName').blur(); $('welcome').hidden = true; $('home').hidden = false; }
+function leaveWelcome(name) {
+  setName(name); $('firstName').blur(); $('welcome').hidden = true;
+  document.querySelector('#ageStep img').src = dragon.file;
+  $('ageStep').hidden = false;
+}
+$('ageButtons').append(...Object.keys(LEVELS).map(n => button('', n, () => { setAge(+n); $('ageStep').hidden = true; $('home').hidden = false; drawTotal(); })));
 $('nameForm').onsubmit = e => {
   e.preventDefault();
   if ($('firstName').value.trim()) leaveWelcome($('firstName').value); else $('firstName').focus();
@@ -1140,7 +1232,7 @@ if (childName === null) { $('home').hidden = true; $('welcome').hidden = false; 
 function drawTotal() { $('total').textContent = progress.collected; drawWordsButton(); drawHungry(); }
 
 function drawParents() {
-  const { numbers, letters, correct } = progress;
+  const { letters, correct } = progress;
   $('pTotals').textContent = `${correct.numbers + correct.letters + correct.words} בסך הכול: ${correct.numbers} במספרים, ${correct.letters} באותיות, ${correct.words} במילים`;
   const built = WORDS.filter(w => progress.words[w.id]);
   $('pBuilt').replaceChildren(...(built.length ? built.map(w => {
@@ -1150,7 +1242,9 @@ function drawParents() {
   }) : [Object.assign(document.createElement('em'), { textContent: 'עוד אין' })]));
   const ready = openWords().filter(w => !progress.words[w.id]);
   $('pWords').textContent = (wordsOpen() ? 'עולם המילים פתוח. ' : `עולם המילים ייפתח כשיהיו מספיק אותיות מוכרות ל-${WORDS_TO_OPEN} מילים. `) + (ready.length ? 'מילים שמחכות להרכבה: ' + ready.map(w => w.chars).join(', ') + '.' : '');
-  $('pNumbers').textContent = numbers.max === 10 ? 'ספירה עד 10, כל המספרים במשחק' : `ספירה עד ${numbers.max} בשלב הזה`;
+  $('pNumbers').textContent = topNumber() === 10 ? 'ספירה עד 10, כל המספרים במשחק' : `ספירה עד ${topNumber()} בשלב הזה`;
+  $('pAge').replaceChildren(...choices(Object.keys(LEVELS).map(n => ({ value: +n, label: n })), age, n => { setAge(n); drawParents(); }));
+  $('pAgeText').textContent = level().text;
   const knows = LETTERS.filter(l => letters.known[l.key] >= KNOWN_AFTER);
   const practice = LETTERS.filter(l => letters.known[l.key] < KNOWN_AFTER);
   const later = LETTERS.filter(l => !(l.key in letters.known));
