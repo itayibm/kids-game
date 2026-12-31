@@ -47,7 +47,19 @@
   /* עולם המילים: התמונה אפורה עם מנעול עד שיש מספיק אותיות מוכרות */
   .words-world { container-type: size; position: relative; }
   .words-world.locked img { filter: grayscale(.85) brightness(.75); }
-  .words-world.locked::after { content: '🔒'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 46cqh; }
+  .words-world.locked::after { content: '🔒'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding-bottom: 32cqh; font-size: 40cqh; }
+  /* האותיות של המילים הראשונות: כל אחת נדלקת כשהיא מוכנה */
+  #lockLetters { position: absolute; inset: auto 0 7cqh; z-index: 1; display: flex; justify-content: center; gap: 3cqw; }
+  .words-world:not(.locked) #lockLetters { display: none; }
+  #lockLetters b { width: 30cqh; height: 30cqh; display: flex; align-items: center; justify-content: center; border-radius: 22%; font-size: 22cqh; line-height: 1; background: #dfe5ee; color: #7b879d; }
+  #lockLetters b.on { background: #ffd84a; color: #1f2a4d; box-shadow: 0 0 0 1.5cqh #fff; }
+
+  /* נפתחה מילה חדשה: לעולם המילים, או להמשיך באותיות */
+  #news { position: relative; align-items: center; justify-content: center; gap: 4vmin; }
+  #news > img { height: min(26vh, 260px); }
+  #newsGo { width: min(80vw, 62vh); box-shadow: 0 0 0 8px #ffd84a, 0 10px 34px rgba(31, 42, 77, .3); }
+  #newsStay { width: min(34vw, 26vh); border-width: 4px; border-radius: 20px; }
+  @media (orientation: landscape) { #news { flex-direction: row; gap: 4vw; } #newsGo { width: min(44vw, 100vh); } #newsStay { width: min(20vw, 40vh); } #news > img { height: min(40vh, 22vw); } }
   .parents { text-align: center; font-size: 15px; line-height: 1.5; color: #3d4c70; }
   .parents button { background: none; text-decoration: underline; padding: 10px; }
   #voiceNote { max-width: 620px; margin: 0 auto; background: #fff; border-radius: 12px; padding: 10px 16px; }
@@ -264,6 +276,12 @@
   <button id="skipName">להמשיך בלי שם</button>
 </main>
 
+<main id="news" class="screen" hidden>
+  <img alt="" draggable="false">
+  <button id="newsGo" class="choice" aria-label="לעולם המילים"><img src="words-world.jpg" alt="" draggable="false"></button>
+  <button id="newsStay" class="choice" aria-label="להמשיך באותיות"><img src="letters-world.jpg" alt="" draggable="false"></button>
+</main>
+
 <main id="ageStep" class="screen" hidden>
   <img alt="" draggable="false">
   <h1>מה הגיל שלך?</h1>
@@ -277,7 +295,7 @@
   <div class="choices">
     <button id="goNumbers" class="choice" aria-label="מספרים"><img src="numbers-world.jpg" alt="" draggable="false"></button>
     <button id="goLetters" class="choice" aria-label="אותיות"><img src="letters-world.jpg" alt="" draggable="false"></button>
-    <button id="goWords" class="choice words-world" aria-label="מילים"><img src="words-world.jpg" alt="" draggable="false"></button>
+    <button id="goWords" class="choice words-world" aria-label="מילים"><img src="words-world.jpg" alt="" draggable="false"><span id="lockLetters"></span></button>
   </div>
   <div class="parents">
     <p id="voiceNote" hidden>להורים: לא נמצא קול בעברית בדפדפן הזה. אפשר לשחק גם בלעדיו (האות תוצג על המסך), או <span class="voice-tip">לפתוח את המשחק ב-Microsoft Edge כשיש אינטרנט</span>.</p>
@@ -380,6 +398,8 @@ const TEXT = {
   'feed-empty': 'בואו נאסוף עוד תפוחים!',
   'build-word': 'בונים מילה!',
   'ask-word': 'איזו מילה יצאה לנו?',
+  'words-open': 'איזה יופי! עולם המילים נפתח!',
+  'word-new': 'מילה חדשה מחכה בעולם המילים!',
   'words-locked': 'עוד קצת אותיות, ועולם המילים ייפתח!',
   'ask-count': 'כמה תפוחים יש כאן?',
   'ask-letter': 'איפה האות',
@@ -562,6 +582,7 @@ function tally(firstTry) {
 const optionCount = (count = level().options) => Math.max(2, count - (easier ? 1 : 0));
 
 const KNOWN_AFTER = 3;     // זיהויים בניסיון ראשון עד שאות נחשבת מוכרת
+const READY_AFTER = 2;     // זיהויים שמספיקים כדי שהאות תופיע בעולם המילים. שם ממשיכים לתרגל אותה
 const WINS_TO_ADVANCE = 5; // הצלחות בניסיון ראשון עד שמוסיפים מספר או אות
 
 /* ===== עזרים ===== */
@@ -650,12 +671,16 @@ async function winRound(onRight, celebrate) {
   const place = progress.map[mode], from = place.step, moved = stars >= STARS[mode];
   place.stars = moved ? 0 : stars;
   if (moved && ++place.step === STEPS) { place.step = 0; place.flags++; }
+  const words = openWords().length;
   const key = onRight();
+  const news = mode === 'letters' && openWords().length > words && wordsOpen();
   progress.correct[mode]++;
   if (progress.meal.rest) progress.meal.rest--;
   save();
   await Promise.all([wait(1400), Promise.race([say(...key, pick(['good-1', 'good-2', 'good-3'])), wait(6000)]), celebrate && celebrate()]);
-  if (id === roundId) { if (moved) openMap(mode, from); else nextRound(); }
+  if (id !== roundId) return;
+  const next = () => { if (moved) openMap(mode, from); else nextRound(); };
+  if (news) showNews(words < WORDS_TO_OPEN, next); else next();
 }
 
 // האות עולה מהכפתור מעל התיבה, ואז צונחת לתוכה מאחורי הדופן הקדמית
@@ -754,7 +779,9 @@ function lettersRound() {
   // ברמות הגבוהות האותיות כבר מוכרות, אז שואלים ישר בלי היכרות
   const unseen = !level().spell && open.find(l => !(l.key in p.known));
   const pool = open.filter(l => l !== last).flatMap(l => (p.known[l.key] || 0) < KNOWN_AFTER ? [l, l, l] : [l]);
-  const target = unseen || pick(pool);
+  // בשני שלישים מהשאלות: אות שחסרה למילה הקרובה בעולם המילים
+  const missing = level().spell ? [] : nextLetters().filter(l => l !== last);
+  const target = unseen || pick(missing.length && Math.random() < 2 / 3 ? missing : pool);
   last = target;
   if (unseen) meetLetter(target); else askLetter(target);
 }
@@ -806,10 +833,16 @@ function askLetter(target) {
 /* ===== עולם המילים ===== */
 // index.html?words פותח את כל המילים בלי תנאי, כדי לנסות את העולם. לא משנה את ההתקדמות
 const ALL_WORDS = new URLSearchParams(location.search).has('words');
-const WORDS_TO_OPEN = 3; // כמה מילים צריכות להיות אפשריות כדי שהעולם ייפתח
+const WORDS_TO_OPEN = 2; // כמה מילים צריכות להיות אפשריות כדי שהעולם ייפתח
 const letterOf = char => LETTERS.find(l => l.char === char);
+const isReady = l => progress.letters.known[l.key] >= READY_AFTER;
 // בגיל 6 ומעלה מספיק שהאותיות פתוחות, בלי לחכות שיזוהו קודם במשחק האותיות
-const openWords = () => ALL_WORDS ? WORDS : WORDS.filter(w => [...w.chars].every(c => level().spell ? LETTERS.indexOf(letterOf(c)) < letterCount() : progress.letters.known[letterOf(c).key] >= KNOWN_AFTER));
+const openWords = () => ALL_WORDS ? WORDS : WORDS.filter(w => [...w.chars].every(c => level().spell ? LETTERS.indexOf(letterOf(c)) < letterCount() : isReady(letterOf(c))));
+// המילה הקרובה: כל האותיות שלה כבר במשחק, וחלקן עוד לא מוכנות
+const nextLetters = () => {
+  const open = LETTERS.slice(0, letterCount()), lists = WORDS.map(w => LETTERS.filter(l => w.chars.includes(l.char)));
+  return (lists.find(list => list.every(l => open.includes(l)) && !list.every(isReady)) || []).filter(l => !isReady(l));
+};
 // אותיות שנשמעות אותו דבר: כשבונים מילה לפי השמיעה הן לא מופיעות יחד, כי אי אפשר לדעת מי מהן נכונה
 const SAME_SOUND = ['תט', 'כק', 'חכ', 'בו', 'אהע', 'שס'];
 const wordsOpen = () => openWords().length >= WORDS_TO_OPEN;
@@ -937,7 +970,22 @@ async function openChest(chest, word) {
   await wait(2600);
 }
 
-function drawWordsButton() { $('goWords').classList.toggle('locked', !wordsOpen()); }
+function drawWordsButton() {
+  $('goWords').classList.toggle('locked', !wordsOpen());
+  const first = new Set(WORDS.slice(0, WORDS_TO_OPEN).map(w => w.chars).join(''));
+  $('lockLetters').replaceChildren(...[...first].map(c => Object.assign(document.createElement('b'), { textContent: c, className: isReady(letterOf(c)) ? 'on' : '' })));
+}
+
+// נפתחה מילה: תמונה אחת מובילה לעולם המילים, והשנייה ממשיכה באותיות
+function showNews(first, next) {
+  roundId++; onVoiceChange = () => {};
+  document.querySelector('#news > img').src = dragon.file;
+  $('game').hidden = true; $('news').hidden = false;
+  $('newsGo').onclick = () => { $('news').hidden = true; openMap('words'); };
+  $('newsStay').onclick = () => { $('news').hidden = true; $('game').hidden = false; next(); };
+  if (!calm()) $('newsGo').animate([{ transform: 'scale(.4)', opacity: 0 }, { transform: 'scale(1.08)', opacity: 1, offset: .6 }, { transform: 'none' }], { duration: 700, easing: 'ease-out' });
+  say(first ? 'words-open' : 'word-new');
+}
 $('goWords').onclick = () => {
   if (wordsOpen()) return openMap('words');
   say('words-locked');
@@ -1241,7 +1289,7 @@ function drawParents() {
     return chip;
   }) : [Object.assign(document.createElement('em'), { textContent: 'עוד אין' })]));
   const ready = openWords().filter(w => !progress.words[w.id]);
-  $('pWords').textContent = (wordsOpen() ? 'עולם המילים פתוח. ' : `עולם המילים ייפתח כשיהיו מספיק אותיות מוכרות ל-${WORDS_TO_OPEN} מילים. `) + (ready.length ? 'מילים שמחכות להרכבה: ' + ready.map(w => w.chars).join(', ') + '.' : '');
+  $('pWords').textContent = (wordsOpen() ? 'עולם המילים פתוח. ' : `עולם המילים ייפתח אחרי ${READY_AFTER} זיהויים של כל אחת מהאותיות ${[...new Set(WORDS.slice(0, WORDS_TO_OPEN).map(w => w.chars).join(''))].join(', ')}. `) + (ready.length ? 'מילים שמחכות להרכבה: ' + ready.map(w => w.chars).join(', ') + '.' : '');
   $('pNumbers').textContent = topNumber() === 10 ? 'ספירה עד 10, כל המספרים במשחק' : `ספירה עד ${topNumber()} בשלב הזה`;
   $('pAge').replaceChildren(...choices(Object.keys(LEVELS).map(n => ({ value: +n, label: n })), age, n => { setAge(n); drawParents(); }));
   $('pAgeText').textContent = level().text;
