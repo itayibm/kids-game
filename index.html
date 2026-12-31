@@ -63,6 +63,32 @@
   .hero #hungry img { height: 68%; }
   @keyframes bob { 50% { transform: translateY(-8%); } }
 
+  /* המפה: שביל אבנים עד הטירה. כל המקומות באחוזים מהמסך */
+  #map { position: relative; overflow: hidden; cursor: pointer; }
+  #map .bar { position: relative; z-index: 5; }
+  #land { position: absolute; inset: 0; }
+  #land > * { position: absolute; }
+  #land svg { inset: 0; width: 100%; height: 100%; }
+  #land .decor { transform: translate(-50%, -100%); }
+  .stone { width: min(15vmin, 96px); height: min(12vmin, 76px); transform: translate(-50%, -50%); border-radius: 50%; background: #e9e4da; border: 4px solid #a79c88; box-shadow: 0 5px 0 #a79c88; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: min(7vmin, 44px); line-height: 1; color: #7b715f; }
+  .stone.done { background: #ffd84a; border-color: #d99a00; box-shadow: 0 5px 0 #d99a00; color: #7a5200; }
+  .stone.next { background: #fff; border-color: #4cc98a; box-shadow: 0 5px 0 #2f9e67; color: #1f7a4b; animation: glow 1.2s ease-in-out infinite; }
+  @keyframes glow { 50% { transform: translate(-50%, -50%) scale(1.16); } }
+  #castle { width: min(35vmin, 23vh, 300px); transform: translate(-50%, -98%); }
+  #castle.next { animation: castle 1.2s ease-in-out infinite; }
+  @keyframes castle { 50% { transform: translate(-50%, -98%) scale(1.07); } }
+  #walker { height: min(25vmin, 210px); transform: translate(-50%, -92%); z-index: 3; }
+  #land b { font-size: min(10vmin, 70px); line-height: 1; z-index: 4; }
+  @media (orientation: landscape) { #castle { width: min(35vmin, 300px); } }
+  #flags { direction: ltr; display: flex; align-items: center; min-height: 1em; font-size: clamp(24px, 5vmin, 42px); font-weight: bold; }
+  #flags img { height: clamp(40px, 9vmin, 76px); }
+  #flags img + img { margin-inline-start: -10px; }
+  /* התמונה של העולם מהעמוד הראשי, ליד כפתור היציאה */
+  #map .bar { align-items: flex-start; justify-content: flex-start; gap: 2vmin; }
+  #mapName { width: clamp(124px, 21vmin, 230px); aspect-ratio: 16 / 9; object-fit: cover; border: 4px solid #fff; border-radius: 18px; box-shadow: 0 3px 8px #1d2b4f40; }
+  @media (orientation: landscape) { #mapName { width: clamp(124px, 27vmin, 240px); } }
+  #flags { margin-right: auto; }
+
   /* האכלת הדרקון */
   #feedCount { display: flex; align-items: center; gap: 8px; direction: ltr; background: #fff; border-radius: 999px; padding: 6px 18px 6px 10px; font-weight: bold; font-size: clamp(22px, 4.5vmin, 40px); }
   #feedCount img { height: 1.4em; }
@@ -214,7 +240,7 @@
     .spell > strong { width: 32px; font-size: 28px; }
     .variants button, .soft { padding: 10px 14px; }
   }
-  @media (prefers-reduced-motion: reduce) { .option { transition: none; } #buddy.happy, .hero #hungry { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .option { transition: none; } #buddy.happy, .hero #hungry, .stone.next, #castle.next { animation: none; } }
 </style>
 </head>
 <body>
@@ -264,6 +290,15 @@
   <p>לחיצה על גרסה משמיעה אותה ובוחרת אותה למשחק. הגרסה הירוקה היא הנבחרת.</p>
   <section><h2>קול</h2><div id="voiceChoice" class="variants"></div></section>
   <section id="spellings"></section>
+</main>
+
+<main id="map" class="screen" hidden>
+  <div id="land"></div>
+  <div class="bar">
+    <button id="mapBack" class="round" aria-label="חזרה למסך הפתיחה">✕</button>
+    <img id="mapName" alt="" draggable="false">
+    <div id="flags" role="img"></div>
+  </div>
 </main>
 
 <main id="feed" class="screen" hidden>
@@ -319,6 +354,9 @@ const WORDS = [
 ].map(([chars, id, name]) => ({ chars, id, name, picture: 'pictures/' + id + '.svg' }));
 
 const TEXT = {
+  'map-go': 'יוצאים לדרך!',
+  'map-step': 'התקדמנו עוד צעד אל הטירה!',
+  'map-castle': 'הגענו לטירה! איזה יופי!',
   'feed-ask': 'אפשר תפוח?',
   'feed-yum-1': 'טעים!', 'feed-yum-2': 'איזה תפוח מתוק!', 'feed-yum-3': 'יאמי, תודה!',
   'feed-thanks': 'איזה כיף! תודה על התפוחים!',
@@ -458,6 +496,8 @@ const fresh = () => ({
   numbers: { max: 3, wins: 0 },               // עד איזו כמות הגענו
   letters: { count: 4, wins: 0, known: {} },  // כמה אותיות פתוחות, וכמה הצלחות לכל אות
   correct: { numbers: 0, letters: 0, words: 0 },        // תשובות נכונות, לעמוד ההורים
+  // המפה של כל עולם: על איזו אבן הדרקון, כמה כוכבים נאספו לאבן הבאה, וכמה פעמים הגיע לטירה
+  map: { numbers: { step: 0, stars: 0, flags: 0 }, letters: { step: 0, stars: 0, flags: 0 }, words: { step: 0, stars: 0, flags: 0 } },
   words: {},                                  // כמה פעמים הורכבה כל מילה
   collected: 0,                               // התפוחים בסלסלה: כל מה שנאסף (במספרים לפי הכמות, ותפוח על כל אות), פחות מה שהדרקון אכל
   meal: { eaten: 0, rest: 0 },                // כמה תפוחים נאכלו בארוחה הזאת, וכמה סיבובים נשארו עד הארוחה הבאה
@@ -494,9 +534,11 @@ function button(className, text, onClick) {
 
 /* ===== המשחק ===== */
 let mode = null, roundId = 0, stars = 0, last = null, repeat = () => {};
+const STARS = { numbers: 5, letters: 5, words: 2 }; // כוכבים לאבן אחת במפה. מילה לוקחת יותר זמן
+const STEPS = 8;                                    // צעדים מההתחלה ועד הטירה
 
 function drawStars() {
-  $('stars').replaceChildren(...[0, 1, 2, 3, 4].map(i => {
+  $('stars').replaceChildren(...Array.from({ length: STARS[mode] }, (_, i) => {
     const s = document.createElement('span');
     s.textContent = '★'; if (i < stars) s.className = 'on';
     return s;
@@ -504,15 +546,15 @@ function drawStars() {
 }
 
 function start(newMode) {
-  mode = newMode; stars = 0; last = null;
-  $('home').hidden = true; $('game').hidden = false;
+  mode = newMode; stars = progress.map[mode].stars; last = null;
+  $('map').hidden = true; $('game').hidden = false;
   $('game').className = 'screen ' + mode;
   nextRound();
 }
 
 function goHome() {
   roundId++; mode = null; onVoiceChange = () => {}; hush();
-  $('game').hidden = true; $('parents').hidden = true; $('feed').hidden = true; $('home').hidden = false;
+  $('game').hidden = true; $('parents').hidden = true; $('feed').hidden = true; $('map').hidden = true; $('home').hidden = false;
   drawTotal();
 }
 
@@ -520,7 +562,6 @@ function nextRound() {
   roundId++;
   onVoiceChange = () => {};
   $('buddy').className = '';
-  if (stars === 5) stars = 0;
   drawStars();
   ({ numbers: numbersRound, letters: lettersRound, words: wordsRound })[mode]();
 }
@@ -547,12 +588,16 @@ function showOptions(options, answer, { onWrong, onRight, celebrate, next }) {
       }
       $('buddy').className = 'happy';
       stars++; drawStars();
+      // הצעד נשמר מיד, כדי שיציאה באמצע החגיגה לא תבטל אותו
+      const place = progress.map[mode], from = place.step, moved = stars >= STARS[mode];
+      place.stars = moved ? 0 : stars;
+      if (moved && ++place.step === STEPS) { place.step = 0; place.flags++; }
       const key = onRight(firstTry);
       progress.correct[mode]++;
       if (progress.meal.rest) progress.meal.rest--;
       save();
       await Promise.all([wait(1400), Promise.race([say(...key, pick(['good-1', 'good-2', 'good-3'])), wait(6000)]), celebrate && celebrate()]);
-      if (id === roundId) nextRound();
+      if (id === roundId) { if (moved) openMap(mode, from); else nextRound(); }
     });
     return b;
   }));
@@ -807,14 +852,14 @@ async function openChest(chest, word) {
 
 function drawWordsButton() { $('goWords').classList.toggle('locked', !wordsOpen()); }
 $('goWords').onclick = () => {
-  if (wordsOpen()) return start('words');
+  if (wordsOpen()) return openMap('words');
   say('words-locked');
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) $('goWords').animate([{ transform: 'none' }, { transform: 'rotate(-2deg)' }, { transform: 'rotate(2deg)' }, { transform: 'none' }], { duration: 200, iterations: 2 });
 };
 
 new Image().src = 'chest.png'; // נטענת מראש, כדי שתופיע מיד
-$('goNumbers').onclick = () => start('numbers');
-$('goLetters').onclick = () => start('letters');
+$('goNumbers').onclick = () => openMap('numbers');
+$('goLetters').onclick = () => openMap('letters');
 $('back').onclick = goHome;
 $('again').onclick = () => repeat();
 
@@ -848,6 +893,138 @@ function drawDragon() {
   $('buddy').src = dragon.file;
 }
 drawDragon();
+
+/* ===== המפה =====
+   כל STARS כוכבים הם צעד אחד, גם אם היו טעויות, ואף פעם לא חוזרים אחורה.
+   בטירה מקבלים דגל, ומתחילים מסע חדש. נגיעה בכל מקום במפה ממשיכה למשחק. */
+// מקום האבנים באחוזים, מההתחלה ועד שער הטירה, לטלפון לאורך ולמסך רחב
+const TRAIL = {
+  tall: [[74, 93], [36, 88], [17, 76], [47, 69], [82, 64], [60, 53], [25, 50], [20, 38], [60, 34]],
+  wide: [[91, 88], [84, 70], [74, 87], [64, 69], [54, 87], [45, 69], [36, 87], [29, 71], [13, 66]],
+};
+// בטירה הדרקון עומד ליד השער, כדי שיראו אותו נפתח
+const BY_GATE = { tall: [83, 36], wide: [27, 72] };
+const LAND = {
+  numbers: { name: 'עולם המספרים', sky: ['#8fd3ff', '#e2f6ff'], hills: ['#b7e58a', '#93d46a', '#74c256'], trail: '#f3dfb0', edge: '#cfae6e' },
+  letters: { name: 'עולם האותיות', sky: ['#ffc9a8', '#fff0d8'], hills: ['#f6d77f', '#eebf5e', '#dfa646'], trail: '#fff3d6', edge: '#c98f43' },
+  words: { name: 'עולם המילים', sky: ['#b9a8ff', '#f0e6ff'], hills: ['#a5dccb', '#7fcbb6', '#5eb7a1'], trail: '#f6e6ff', edge: '#9b7fc9' },
+};
+const DECOR = {
+  tall: [['cloud', 20, 24, 24], ['cloud', 88, 20, 18], ['tree', 90, 52, 20], ['tree', 8, 62, 16], ['tree', 60, 84, 15], ['flower', 90, 79, 9], ['flower', 42, 44, 8], ['flower', 8, 94, 9], ['tree', 93, 41, 14], ['flower', 50, 97, 8]],
+  wide: [['cloud', 38, 26, 24], ['cloud', 72, 22, 28], ['cloud', 88, 38, 18], ['tree', 94, 62, 24], ['tree', 53, 58, 20], ['tree', 71, 62, 22], ['tree', 4, 92, 24], ['flower', 82, 92, 12], ['flower', 43, 92, 12], ['flower', 18, 90, 12], ['flower', 62, 95, 11]],
+};
+const picture = file => Object.assign(new Image(), { src: 'pictures/' + file, alt: '', draggable: false });
+const put = (e, [x, y]) => { e.style.left = x + '%'; e.style.top = y + '%'; return e; };
+let mapMode = null, mapStep = 0, walking = false;
+const shape = () => innerWidth > innerHeight ? 'wide' : 'tall';
+const trail = () => TRAIL[shape()];
+const spot = step => step === STEPS ? BY_GATE[shape()] : trail()[step];
+
+function drawMap() {
+  $('mapName').src = mapMode + '-world.jpg'; $('mapName').alt = LAND[mapMode].name;
+  const points = trail(), land = LAND[mapMode], n = v => v.toFixed(1);
+  // קו חלק דרך כל האבנים
+  const bend = shape() === 'wide' ? 4 : 6;
+  let d = 'M' + points[0];
+  for (let i = 0; i < points.length - 1; i++) {
+    const [a, b, c, e] = [points[i - 1] || points[i], points[i], points[i + 1], points[i + 2] || points[i + 1]];
+    d += `C${n(b[0] + (c[0] - a[0]) / bend)} ${n(b[1] + (c[1] - a[1]) / 6)} ${n(c[0] - (e[0] - b[0]) / bend)} ${n(c[1] - (e[1] - b[1]) / 6)} ${c}`;
+  }
+  const small = Math.min(innerWidth, innerHeight), tall = points === TRAIL.tall, h = tall ? [30, 48, 72] : [48, 62, 78];
+  const line = (color, width) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${Math.min(width * small, width * 640)}" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+  $('land').innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none">
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="${land.sky[0]}"/><stop offset=".45" stop-color="${land.sky[1]}"/></linearGradient>
+    <rect width="100" height="100" fill="url(#sky)"/>
+    <path d="M0 ${h[0] + 2}Q25 ${h[0] - 8} 55 ${h[0]}T100 ${h[0] - 3}V100H0Z" fill="${land.hills[0]}"/>
+    <path d="M0 ${h[1] - 3}Q30 ${h[1] + 6} 60 ${h[1] - 2}T100 ${h[1] + 2}V100H0Z" fill="${land.hills[1]}"/>
+    <path d="M0 ${h[2] + 3}Q35 ${h[2] - 6} 65 ${h[2] + 2}T100 ${h[2]}V100H0Z" fill="${land.hills[2]}"/>
+    ${line(land.edge, 0.085)}${line(land.trail, 0.062)}</svg>`;
+  DECOR[tall ? 'tall' : 'wide'].forEach(([what, x, y, size], i) => {
+    const e = put(picture('map-' + what + '.svg'), [x, y]);
+    e.className = 'decor'; e.style.width = `min(${size}vmin, ${size * 8}px)`;
+    $('land').append(e);
+    if (what === 'cloud' && !calm()) {
+      // הענן חוצה את השמיים לאט, יוצא מצד אחד וחוזר מהשני. מתחיל מהמקום שלו, וכל ענן בקצב אחר
+      const wide = innerWidth / 100, half = size * 0.6 * small / 100, from = -x * wide - half, to = (100 - x) * wide + half;
+      const time = 90000 + i * 25000;
+      e.animate([{ translate: from + 'px 0' }, { translate: to + 'px 0' }], { duration: time, iterations: Infinity }).currentTime = time * -from / (to - from);
+    }
+  });
+  const castle = put(picture('castle.png'), points[STEPS]);
+  castle.id = 'castle';
+  $('land').append(castle);
+  points.slice(0, STEPS).forEach((at, i) => {
+    if (i) $('land').append(put(Object.assign(document.createElement('div'), { className: 'stone', textContent: i }), at));
+  });
+  const walker = put(Object.assign(new Image(), { id: 'walker', src: dragon.file, alt: '', draggable: false }), spot(mapStep));
+  $('land').append(walker);
+  markStones();
+}
+
+function markStones() {
+  document.querySelectorAll('.stone').forEach((e, i) => { e.className = 'stone' + (i + 1 <= mapStep ? ' done' : i === mapStep && !walking ? ' next' : ''); });
+  $('castle').classList.toggle('next', mapStep === STEPS - 1 && !walking);
+}
+
+function drawFlags(count) {
+  $('flags').setAttribute('aria-label', 'דגלים: ' + count);
+  // בטלפון לאורך אין מקום לשורת דגלים ליד התמונה, אז דגל אחד ומספר
+  const many = count > (innerWidth < 700 ? 1 : 4);
+  $('flags').replaceChildren(...Array.from({ length: many ? 1 : count }, () => picture('degel.svg')), ...(many ? ['×' + count] : []));
+}
+
+// from: האבן שממנה יצאו. בלי from הדרקון פשוט עומד במקומו
+async function openMap(newMode, from) {
+  roundId++;
+  const id = roundId, place = progress.map[newMode], moving = from !== undefined;
+  mode = null; mapMode = newMode; onVoiceChange = () => {}; hush();
+  $('home').hidden = true; $('game').hidden = true; $('map').hidden = false;
+  mapStep = moving ? from : place.step; walking = moving;
+  const arrived = moving && from === STEPS - 1;
+  drawFlags(place.flags - (arrived ? 1 : 0));
+  drawMap();
+  if (!moving) { say('map-go'); return; }
+
+  await wait(500);
+  if (id !== roundId) return;
+  mapStep++;
+  const walker = $('walker'), a = spot(from), b = spot(mapStep);
+  put(walker, b);
+  if (!calm()) {
+    const x = (a[0] - b[0]) / 100 * innerWidth, y = (a[1] - b[1]) / 100 * $('land').offsetHeight, up = walker.offsetHeight * 0.5;
+    const at = (dx, dy) => `translate(-50%, -92%) translate(${dx}px, ${dy}px)`;
+    await walker.animate([{ transform: at(x, y), easing: 'ease-out' }, { transform: at(x / 2, y / 2 - up), easing: 'ease-in' }, { transform: at(0, 0) }], { duration: 800 }).finished;
+    if (id !== roundId) return;
+  }
+  markStones();
+  if (arrived) {
+    $('castle').src = 'pictures/castle-open.png';
+    drawFlags(place.flags);
+    if (!calm()) {
+      walker.animate([{ transform: 'translate(-50%, -92%)' }, { transform: 'translate(-50%, -106%) rotate(-7deg)' }, { transform: 'translate(-50%, -92%)' }, { transform: 'translate(-50%, -106%) rotate(7deg)' }, { transform: 'translate(-50%, -92%)' }], { duration: 800, iterations: 4 });
+      $('flags').animate([{ transform: 'scale(.3)' }, { transform: 'scale(1.5)' }, { transform: 'none' }], { duration: 700 });
+      [-18, 16, -10, 20, -22, 8, 0, 18].forEach((dx, i) => {
+        const h = put(Object.assign(document.createElement('b'), { textContent: i % 2 ? '⭐' : '❤️' }), [b[0] + dx * 0.8 - 6, b[1] - 6 - (i % 3) * 7]);
+        h.style.opacity = 0;
+        $('land').append(h);
+        h.animate([{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'translateY(-60%)', offset: 0.3 }, { opacity: 0, transform: 'translateY(-220%) scale(1.2)' }], { duration: 1500, delay: i * 350 }).onfinish = () => h.remove();
+      });
+    }
+    await Promise.all([wait(4500), Promise.race([say('map-castle'), wait(7000)])]);
+    if (id !== roundId) return;
+    // מסע חדש, מהאבן הראשונה
+    mapStep = 0; walking = false;
+    drawMap();
+    return;
+  }
+  walking = false;
+  markStones();
+  say('map-step');
+}
+$('map').onclick = e => { if (!walking && !e.target.closest('#mapBack')) start(mapMode); };
+$('mapBack').onclick = goHome;
+addEventListener('resize', () => { if (!$('map').hidden && !walking) drawMap(); });
+['castle.png', 'castle-open.png', 'map-tree.svg', 'map-cloud.svg', 'map-flower.svg', 'degel.svg'].forEach(picture); // נטענים מראש
 
 /* ===== האכלת הדרקון =====
    נגיעה בדרקון הגדול פותחת את המסך. כל נגיעה בסלסלה היא תפוח אחד.
