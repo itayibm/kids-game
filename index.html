@@ -24,8 +24,13 @@
   .screen { height: 100vh; height: 100dvh; display: flex; flex-direction: column; padding: 2.5vmin; }
 
   /* מסך פתיחה */
-  .hero { display: block; height: min(32vh, 380px); margin: 1vh auto 0; }
+  /* הדרקון שנבחר גדול ובאמצע, והשני קטן לידו: נגיעה בו מחליפה ביניהם */
+  .hero { position: relative; flex: none; --h: min(32vh, 380px); height: var(--h); margin-top: 1vh; }
+  .hero button { position: absolute; bottom: 0; left: 50%; height: 100%; padding: 0; background: none; border-radius: 24px; transform: translateX(-50%); }
+  .hero button:not(.chosen) { height: 48%; left: calc(50% + var(--h) * .58); transform: none; }
+  .hero img { display: block; height: 100%; }
   .hero-name { text-align: center; font-size: clamp(36px, 7vmin, 64px); line-height: 1.2; color: #b52a7c; overflow-wrap: anywhere; }
+  .hero-name.blue { color: #1668b8; }
   .choices { flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; align-content: center; gap: 5vmin; }
   .choice {
     width: min(44vw, 58vh); aspect-ratio: 16 / 9; border: 6px solid #fff; padding: 0; overflow: hidden;
@@ -34,8 +39,14 @@
   .choice img { display: block; width: 100%; height: 100%; object-fit: cover; }
   @media (orientation: portrait) {
     .choices { flex-direction: column; flex-wrap: nowrap; gap: 2.5vmin; }
-    .choice { width: min(88vw, 38vh); }
+    .choice { width: min(88vw, 31vh); }
+    .hero { --h: min(22vh, 43vw); }
   }
+  @media (orientation: landscape) { .choices { flex-wrap: nowrap; gap: 2.5vw; } .choice { width: min(30vw, 58vh); } }
+  /* עולם המילים: התמונה אפורה עם מנעול עד שיש מספיק אותיות מוכרות */
+  .words-world { container-type: size; position: relative; }
+  .words-world.locked img { filter: grayscale(.85) brightness(.75); }
+  .words-world.locked::after { content: '🔒'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 46cqh; }
   .parents { text-align: center; font-size: 15px; line-height: 1.5; color: #3d4c70; }
   .parents button { background: none; text-decoration: underline; padding: 10px; }
   #voiceNote { max-width: 620px; margin: 0 auto; background: #fff; border-radius: 12px; padding: 10px 16px; }
@@ -47,7 +58,34 @@
 
   /* שם הילד: מסך הזנה בפעם הראשונה */
   #welcome { align-items: center; justify-content: center; gap: 3vmin; text-align: center; }
-  #welcome img { height: min(34vh, 340px); }
+  /* בועה עם תפוח ליד הדרקון: אפשר להאכיל */
+  .hero #hungry { left: auto; right: calc(50% + var(--h) * .56); bottom: 12%; width: calc(var(--h) * .3); height: calc(var(--h) * .3); border-radius: 50%; background: #fff; transform: none; display: flex; align-items: center; justify-content: center; animation: bob 1.6s ease-in-out infinite; }
+  .hero #hungry img { height: 68%; }
+  @keyframes bob { 50% { transform: translateY(-8%); } }
+
+  /* האכלת הדרקון */
+  #feedCount { display: flex; align-items: center; gap: 8px; direction: ltr; background: #fff; border-radius: 999px; padding: 6px 18px 6px 10px; font-weight: bold; font-size: clamp(22px, 4.5vmin, 40px); }
+  #feedCount img { height: 1.4em; }
+  #hearts { font-size: clamp(22px, 5vmin, 44px); letter-spacing: 3px; }
+  #hearts span { filter: grayscale(1) opacity(.3); }
+  #hearts .on { filter: none; }
+  #table { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vmin; }
+  #eater { position: relative; }
+  #eater img { display: block; height: min(44vh, 78vw, 480px); transform-origin: 50% 100%; }
+  #eater b { position: absolute; font-size: min(10vmin, 70px); line-height: 1; pointer-events: none; }
+  #feedBasket { position: relative; flex: none; width: min(52vmin, 340px); aspect-ratio: 500 / 451; padding: 0; background: none; }
+  #feedBasket > i { position: absolute; inset: 0; background: url(basket.png) center / 100% 100% no-repeat; }
+  #feedBasket .front { z-index: 2; clip-path: polygon(0.0% 42.0%, 6.6% 42.0%, 13.2% 46.7%, 21.1% 48.0%, 33.5% 50.4%, 51.9% 51.6%, 70.4% 50.4%, 82.7% 48.0%, 89.8% 44.9%, 94.6% 41.0%, 100.0% 42.0%, 100.0% 100.0%, 0.0% 100.0%); }
+  #feedBasket img { position: absolute; width: 27%; transform: translate(-50%, -50%); }
+  @media (orientation: landscape) {
+    #table { flex-direction: row; gap: 8vmin; }
+    #eater img { height: min(66vh, 480px); }
+  }
+
+  .pick { display: flex; justify-content: center; gap: 3vmin; }
+  .pick button { padding: 1.5vmin; border-radius: 32px; background: none; border: 6px solid transparent; }
+  .pick .chosen { background: #fff; border-color: #4cc98a; }
+  .pick img { display: block; height: min(30vh, 34vw, 300px); }
   #welcome label { font-size: clamp(30px, 6vmin, 52px); font-weight: bold; }
   #welcome form { display: flex; gap: 14px; justify-content: center; width: 100%; }
   .name-input { font: inherit; font-weight: bold; color: inherit; background: #fff; border: 4px solid #8fdcb4; border-radius: 22px; padding: 10px 18px; text-align: center; min-width: 0; user-select: text; -webkit-user-select: text; }
@@ -71,6 +109,10 @@
   .chips b { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #8a6500; background: #fff; }
   .chips b.on { background: #1f9d5b; border-color: #14703f; }
   .chips em { font-style: normal; color: #3d4c70; }
+  #pBuilt { margin: 10px 0; }
+  #pBuilt span { display: flex; flex-direction: column; align-items: center; min-width: 92px; padding: 8px 10px; background: #b9ecd1; line-height: 1.3; }
+  #pBuilt img { width: 52px; height: 52px; }
+  #pBuilt small { font-size: 15px; font-weight: normal; }
   #pNoVoice { background: #fff1c2; border-radius: 12px; padding: 10px 14px; margin-bottom: 10px; font-size: 17px; }
   #reset { align-self: center; background: #fff; border: 2px solid #b3261e; border-radius: 14px; padding: 12px 26px; color: #b3261e; font-weight: bold; font-size: 18px; }
   #reset.sure { background: #b3261e; color: #fff; }
@@ -123,6 +165,28 @@
   @media (orientation: landscape) { .chest { --w: min(52vmin, 480px); } }
   .meet { width: min(56vmin, 440px); height: min(56vmin, 440px); border-radius: 40px; background: #fff; font-weight: bold; font-size: min(38vmin, 300px); line-height: 1; }
 
+  /* עולם המילים: התיבה, ומתחתיה מקום לכל אות (מימין לשמאל) */
+  .builder { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vmin; }
+  .words .chest { --w: min(50vmin, 34vh, 420px); flex: none; }
+  .slots { display: flex; gap: 2vmin; }
+  .slots b { width: min(19vmin, 150px); height: min(19vmin, 150px); border-radius: 22px; border: 5px dashed #9db6c9; display: flex; align-items: center; justify-content: center; font-size: min(13vmin, 100px); line-height: 1; transition: transform .2s, background .2s; }
+  .slots .now { border-color: #7a4fc4; background: #fff; }
+  .slots .hint { color: #b9a6dc; }
+  .slots .full { border: 5px solid #fff; background: #fff; }
+  .slots .lit { background: #ffe48a; border-color: #d99a00; transform: scale(1.12); }
+  .words .option { padding: 0; }
+  .words .option.picture { display: flex; align-items: center; justify-content: center; }
+  .option.picture img { width: 84%; }
+  .chest .prize { z-index: 1; left: 53%; top: 34%; width: 44%; }
+  .prize img { display: block; width: 100%; }
+  @media (orientation: landscape) {
+    .words .chest { --w: min(36vmin, 380px); }
+    .slots b { width: min(16vmin, 130px); height: min(16vmin, 130px); }
+    .words .option { width: min(22vmin, 200px); height: min(22vmin, 200px); }
+    .words #options { min-height: 0; }
+    .builder { gap: 2vmin; }
+  }
+
   #options { display: flex; justify-content: center; gap: 4vmin; padding: 2vmin 0 3vmin; min-height: calc(min(27vmin, 220px) + 5vmin); }
   #options:empty { display: none; }
   .option {
@@ -138,7 +202,7 @@
     #buddy { height: 54px; }
     .choice { border-width: 4px; border-radius: 24px; }
     .option { border-radius: 22px; }
-    .hero { height: 22vh; }
+    .hero { --h: min(22vh, 43vw); }
     .hero-name { font-size: 32px; }
     #voiceNote { font-size: 13px; padding: 7px 12px; }
     .parents button { padding: 8px; }
@@ -150,13 +214,13 @@
     .spell > strong { width: 32px; font-size: 28px; }
     .variants button, .soft { padding: 10px 14px; }
   }
-  @media (prefers-reduced-motion: reduce) { .option { transition: none; } #buddy.happy { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .option { transition: none; } #buddy.happy, .hero #hungry { animation: none; } }
 </style>
 </head>
 <body>
 
 <main id="welcome" class="screen" hidden>
-  <img src="dragon.png" alt="" draggable="false">
+  <div class="pick dragons"></div>
   <label for="firstName">איך קוראים לך?</label>
   <form id="nameForm">
     <input id="firstName" class="name-input" maxlength="20" dir="auto" autocomplete="off" spellcheck="false">
@@ -167,11 +231,12 @@
 
 <main id="home" class="screen">
   <div id="collected"><img src="apple.png" alt="תפוחים שנאספו" draggable="false"><span id="total">0</span></div>
-  <img class="hero" src="dragon.png" alt="" draggable="false">
+  <div class="hero dragons"></div>
   <h1 id="heroName" class="hero-name"></h1>
   <div class="choices">
     <button id="goNumbers" class="choice" aria-label="מספרים"><img src="numbers-world.jpg" alt="" draggable="false"></button>
     <button id="goLetters" class="choice" aria-label="אותיות"><img src="letters-world.jpg" alt="" draggable="false"></button>
+    <button id="goWords" class="choice words-world" aria-label="מילים"><img src="words-world.jpg" alt="" draggable="false"></button>
   </div>
   <div class="parents">
     <p id="voiceNote" hidden>להורים: לא נמצא קול בעברית בדפדפן הזה. אפשר לשחק גם בלעדיו (האות תוצג על המסך), או <span class="voice-tip">לפתוח את המשחק ב-Microsoft Edge כשיש אינטרנט</span>.</p>
@@ -185,6 +250,7 @@
   <section id="pVoice"><h2>הקול של האותיות</h2><p id="pVoiceNone">בדפדפן הזה אין קול עברי.</p><button id="goVoice" class="soft">לשמוע ולבחור הגייה</button></section>
   <section><h2>תשובות נכונות</h2><p id="pTotals"></p></section>
   <section><h2>מספרים</h2><p id="pNumbers"></p></section>
+  <section><h2>מילים שהורכבו</h2><div id="pBuilt" class="chips"></div><p id="pWords"></p></section>
   <section><h2>אותיות מוכרות</h2><div id="pKnows" class="chips"></div></section>
   <section><h2>אותיות בתרגול</h2><p id="pNoVoice" hidden>בדפדפן הזה אין קול עברי, והאות מוצגת על המסך. לכן התרגול כאן לא ממלא נקודות. כדי שהזיהויים ייספרו, צריך <span class="voice-tip">לפתוח את המשחק ב-Microsoft Edge כשיש אינטרנט</span>.</p><div id="pPractice" class="chips"></div></section>
   <section><h2>אותיות שעוד לא הופיעו</h2><div id="pLater" class="chips"></div></section>
@@ -198,6 +264,18 @@
   <p>לחיצה על גרסה משמיעה אותה ובוחרת אותה למשחק. הגרסה הירוקה היא הנבחרת.</p>
   <section><h2>קול</h2><div id="voiceChoice" class="variants"></div></section>
   <section id="spellings"></section>
+</main>
+
+<main id="feed" class="screen" hidden>
+  <div class="bar">
+    <button id="feedBack" class="round" aria-label="חזרה למסך הפתיחה">✕</button>
+    <div id="hearts" aria-hidden="true"></div>
+    <div id="feedCount"><img src="apple.png" alt="תפוחים בסלסלה" draggable="false"><span id="feedTotal"></span></div>
+  </div>
+  <div id="table">
+    <div id="eater"><img alt="" draggable="false"></div>
+    <button id="feedBasket" aria-label="להאכיל תפוח"></button>
+  </div>
 </main>
 
 <main id="game" class="screen" hidden>
@@ -233,7 +311,22 @@ const SIMILAR = ['בכפ', 'דר', 'החת', 'וזינ', 'גנ', 'טמ', 'עצ',
 // לשון זכר, כי סופרים תפוחים. "תפוחים" בלי ניקוד, כמו בשאלה: עם ניקוד הקול הוגה אותה לא טוב. המילה "תפוחים" גם עוזרת לקול להגות נכון (למשל שמונה)
 const NUMBER_NAMES = ['תפוח אחד', 'שְׁנֵי תפוחים', ...['שְׁלוֹשָׁה', 'אַרְבָּעָה', 'חֲמִישָּׁה', 'שִׁישָּׁה', 'שִׁבְעָה', 'שְׁמוֹנָה', 'תִּשְׁעָה', 'עֲשָׂרָה'].map(n => n + ' תפוחים')];
 
+// מילים לעולם המילים: קצרות, בלי אותיות סופיות, ועם ציור ברור (בתיקייה pictures, לפי השם באנגלית). מילה נפתחת כשכל האותיות שלה מוכרות
+const WORDS = [
+  ['לב', 'lev', 'לֵב'], ['שמש', 'shemesh', 'שֶׁמֶשׁ'], ['גמל', 'gamal', 'גָּמָל'], ['דג', 'dag', 'דָּג'],
+  ['דגל', 'degel', 'דֶּגֶל'], ['יד', 'yad', 'יָד'], ['בית', 'bayit', 'בַּיִת'], ['תות', 'tut', 'תּוּת'],
+  ['דוב', 'dov', 'דֹּב'], ['פיל', 'pil', 'פִּיל'], ['כלב', 'kelev', 'כֶּלֶב'], ['תפוח', 'tapuach', 'תַּפּוּחַ'],
+].map(([chars, id, name]) => ({ chars, id, name, picture: 'pictures/' + id + '.svg' }));
+
 const TEXT = {
+  'feed-ask': 'אפשר תפוח?',
+  'feed-yum-1': 'טעים!', 'feed-yum-2': 'איזה תפוח מתוק!', 'feed-yum-3': 'יאמי, תודה!',
+  'feed-thanks': 'איזה כיף! תודה על התפוחים!',
+  'feed-full': 'הבטן מלאה! בואו נשחק!',
+  'feed-empty': 'בואו נאסוף עוד תפוחים!',
+  'build-word': 'בונים מילה!',
+  'ask-word': 'איזו מילה יצאה לנו?',
+  'words-locked': 'עוד קצת אותיות, ועולם המילים ייפתח!',
   'ask-count': 'כמה תפוחים יש כאן?',
   'ask-letter': 'איפה האות',
   'meet-letter': 'זו האות',
@@ -243,14 +336,17 @@ const TEXT = {
 /* ===== הקלטות =====
    קובץ בתיקייה audio לכל משפט. שמות האותיות מוקלטים בתוך משפט שלם:
    ask-letter-alef.mp3 (איפה האות אלף?) ו-meet-letter-alef.mp3 (זו האות אלף).
+   לכל מילה שתי הקלטות: slow-pil.mp3 (לאט, לפני שמנחשים) ו-word-pil.mp3 (הגילוי).
    כדי להחליף הקלטה שמים קובץ אחר באותו שם. קובץ שלא נטען מוחלף בקול הדפדפן. */
 const RECORDINGS = [
   ...Object.keys(TEXT).filter(k => !k.endsWith('-letter')),
   ...LETTERS.flatMap(l => ['ask-' + l.key, 'meet-' + l.key]),
   ...NUMBER_NAMES.map((name, i) => 'number-' + (i + 1)),
+  ...WORDS.flatMap(w => ['slow-' + w.id, 'word-' + w.id]),
 ];
 
 LETTERS.forEach(l => TEXT[l.key] = l.name);
+WORDS.forEach(w => { TEXT['slow-' + w.id] = w.name; TEXT['word-' + w.id] = 'המילה היא ' + w.name; });
 NUMBER_NAMES.forEach((name, i) => TEXT['number-' + (i + 1)] = name);
 
 /* ===== קול ===== */
@@ -361,8 +457,10 @@ const STORE = 'kids-game-progress';
 const fresh = () => ({
   numbers: { max: 3, wins: 0 },               // עד איזו כמות הגענו
   letters: { count: 4, wins: 0, known: {} },  // כמה אותיות פתוחות, וכמה הצלחות לכל אות
-  correct: { numbers: 0, letters: 0 },        // תשובות נכונות, לעמוד ההורים
-  collected: 0,                               // התפוחים שנאספו: כל התפוחים שנכנסו לסל, ותפוח אחד על כל אות
+  correct: { numbers: 0, letters: 0, words: 0 },        // תשובות נכונות, לעמוד ההורים
+  words: {},                                  // כמה פעמים הורכבה כל מילה
+  collected: 0,                               // התפוחים בסלסלה: כל מה שנאסף (במספרים לפי הכמות, ותפוח על כל אות), פחות מה שהדרקון אכל
+  meal: { eaten: 0, rest: 0 },                // כמה תפוחים נאכלו בארוחה הזאת, וכמה סיבובים נשארו עד הארוחה הבאה
 });
 let progress = fresh();
 try {
@@ -371,6 +469,7 @@ try {
     // שמירה מגרסה קודמת: apples היה מספר התשובות הנכונות
     const { apples, ...rest } = s;
     progress = { ...fresh(), ...(apples && { correct: apples, collected: apples.numbers + apples.letters }), ...rest };
+    progress.correct = { ...fresh().correct, ...progress.correct }; // שמירה מלפני עולם המילים
   }
 } catch (e) { /* אין שמירה, מתחילים מההתחלה */ }
 function save() { try { localStorage.setItem(STORE, JSON.stringify(progress)); } catch (e) { /* ממשיכים בלי שמירה */ } }
@@ -413,7 +512,7 @@ function start(newMode) {
 
 function goHome() {
   roundId++; mode = null; onVoiceChange = () => {}; hush();
-  $('game').hidden = true; $('parents').hidden = true; $('home').hidden = false;
+  $('game').hidden = true; $('parents').hidden = true; $('feed').hidden = true; $('home').hidden = false;
   drawTotal();
 }
 
@@ -423,11 +522,12 @@ function nextRound() {
   $('buddy').className = '';
   if (stars === 5) stars = 0;
   drawStars();
-  if (mode === 'numbers') numbersRound(); else lettersRound();
+  ({ numbers: numbersRound, letters: lettersRound, words: wordsRound })[mode]();
 }
 
 // שלוש אפשרויות. טעות: האפשרות מתעמעמת ומנסים שוב. הצלחה: ירוק, כוכב וממשיכים.
-function showOptions(options, answer, { onWrong, onRight, celebrate }) {
+// next: שלב באמצע סיבוב, בלי כוכב ובלי שבח, ואחריו next במקום סיבוב חדש
+function showOptions(options, answer, { onWrong, onRight, celebrate, next }) {
   const id = roundId;
   let firstTry = true, done = false;
   $('options').replaceChildren(...shuffle(options).map(value => {
@@ -440,10 +540,16 @@ function showOptions(options, answer, { onWrong, onRight, celebrate }) {
       }
       done = true;
       b.classList.add('right');
+      if (next) {
+        await Promise.all([Promise.race([say(...onRight(firstTry)), wait(6000)]), celebrate()]);
+        if (id === roundId) next();
+        return;
+      }
       $('buddy').className = 'happy';
       stars++; drawStars();
       const key = onRight(firstTry);
       progress.correct[mode]++;
+      if (progress.meal.rest) progress.meal.rest--;
       save();
       await Promise.all([wait(1400), Promise.race([say(...key, pick(['good-1', 'good-2', 'good-3'])), wait(6000)]), celebrate && celebrate()]);
       if (id === roundId) nextRound();
@@ -590,11 +696,245 @@ function askLetter(target) {
   repeat();
 }
 
+/* ===== עולם המילים ===== */
+// index.html?words פותח את כל המילים בלי תנאי, כדי לנסות את העולם. לא משנה את ההתקדמות
+const ALL_WORDS = new URLSearchParams(location.search).has('words');
+const WORDS_TO_OPEN = 3; // כמה מילים צריכות להיות אפשריות כדי שהעולם ייפתח
+const letterOf = char => LETTERS.find(l => l.char === char);
+const openWords = () => ALL_WORDS ? WORDS : WORDS.filter(w => [...w.chars].every(c => progress.letters.known[letterOf(c).key] >= KNOWN_AFTER));
+const wordsOpen = () => openWords().length >= WORDS_TO_OPEN;
+
+const pictureOf = word => Object.assign(new Image(), { src: word.picture, alt: '', draggable: false });
+
+function wordsRound() {
+  WORDS.forEach(pictureOf); // הציורים נטענים מראש
+  const word = pick(openWords().filter(w => w !== last));
+  last = word;
+  const builder = document.createElement('div'), slots = document.createElement('div');
+  const chest = button('chest', '', () => repeat());
+  builder.className = 'builder'; slots.className = 'slots';
+  chest.innerHTML = '<i></i><i class="front"></i>';
+  chest.setAttribute('aria-label', 'לשמוע שוב');
+  slots.append(...[...word.chars].map(() => document.createElement('b')));
+  builder.append(chest, slots);
+  $('question').replaceChildren(builder);
+  placeLetter(word, 0, slots, chest);
+}
+
+// שלב א: אות אחרי אות, כל אחת עפה למקום שלה
+function placeLetter(word, i, slots, chest) {
+  const target = letterOf(word.chars[i]), slot = slots.children[i];
+  const seen = LETTERS.filter(l => ALL_WORDS || l.key in progress.letters.known);
+  const others = [];
+  for (const l of shuffle(seen)) {
+    if (others.length < 2 && l !== target && ![target, ...others].some(o => lookAlike(o, l))) others.push(l);
+  }
+  slot.className = 'now';
+  // כשאין קול, האות מופיעה בהיר במקום שלה ומחפשים אחת זהה
+  onVoiceChange = () => { if (!canHear(target.key)) { slot.classList.add('hint'); slot.textContent = target.char; } };
+  onVoiceChange();
+  repeat = () => say('ask-letter', target.key);
+  showOptions([target, ...others].map(l => l.char), target.char, {
+    onWrong: () => say('try-again', 'ask-letter', target.key),
+    onRight: () => { onVoiceChange = () => {}; progress.collected++; save(); return ['meet-letter', target.key]; },
+    celebrate: () => fillSlot(slot, document.querySelector('.option.right'), target.char),
+    next: () => i + 1 < word.chars.length ? placeLetter(word, i + 1, slots, chest) : guessWord(word, slots, chest),
+  });
+  if (i) repeat(); else say('build-word', 'ask-letter', target.key);
+}
+
+async function fillSlot(slot, from, char) {
+  slot.className = 'full'; slot.textContent = char;
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const a = from.getBoundingClientRect(), b = slot.getBoundingClientRect();
+    slot.animate([
+      { transform: `translate(${a.left + a.width / 2 - b.left - b.width / 2}px, ${a.top + a.height / 2 - b.top - b.height / 2}px) scale(1.3)` },
+      { transform: 'none' },
+    ], { duration: 600, easing: 'ease-in-out' });
+  }
+  await wait(900);
+}
+
+// שלב ב: המילה נאמרת לאט, האותיות נדלקות לפי הסדר, ובוחרים את הציור
+function guessWord(word, slots, chest) {
+  const id = roundId;
+  let turn = 0;
+  const light = async () => {
+    const mine = ++turn, all = [...slots.children];
+    all.forEach(b => b.classList.remove('lit'));
+    // מתחילים יחד עם ההקלטה, ומתחלקים באורך שלה
+    if (recorded.has('slow-' + word.id)) await Promise.race([new Promise(r => player.addEventListener('playing', r, { once: true })), wait(1500)]);
+    const time = Math.min(3, player.duration || 1.6) * 1000 / all.length;
+    for (const b of all) {
+      if (mine !== turn || id !== roundId) return;
+      b.classList.add('lit');
+      await wait(time);
+      if (mine === turn) b.classList.remove('lit');
+    }
+  };
+  const sayWord = () => { light(); say('slow-' + word.id, 'ask-word'); };
+  repeat = sayWord;
+  // ציורים של מילים שנשמעות אחרת: לא אותה אות ראשונה, ולא מילה בתוך מילה
+  const others = [];
+  for (const w of shuffle(WORDS)) {
+    if (others.length < 2 && ![word, ...others].some(o => o.chars[0] === w.chars[0] || o.chars.includes(w.chars) || w.chars.includes(o.chars))) others.push(w);
+  }
+  showOptions([word, ...others].map(w => w.picture), word.picture, {
+    onWrong: sayWord,
+    onRight: () => { turn++; [...slots.children].forEach(b => b.classList.add('lit')); progress.words[word.id] = (progress.words[word.id] || 0) + 1; return ['word-' + word.id]; },
+    celebrate: () => openChest(chest, word),
+  });
+  [...$('options').children].forEach(b => {
+    const w = WORDS.find(x => x.picture === b.textContent);
+    b.classList.add('picture'); b.setAttribute('aria-label', w.chars);
+    b.replaceChildren(pictureOf(w));
+  });
+  sayWord();
+}
+
+// הציור קופץ מתוך התיבה
+async function openChest(chest, word) {
+  const prize = Object.assign(document.createElement('b'), { className: 'prize' });
+  prize.append(pictureOf(word));
+  chest.append(prize);
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const at = (y, scale) => `translate(-50%, -50%) translateY(${y}%) scale(${scale})`;
+    chest.animate([{ transform: 'none' }, { transform: 'rotate(-4deg)' }, { transform: 'rotate(4deg)' }, { transform: 'none' }], { duration: 350 });
+    prize.animate([{ transform: at(70, 0.3) }, { transform: at(-35, 1.25), offset: 0.6 }, { transform: at(0, 1) }], { duration: 800, delay: 250, easing: 'ease-out', fill: 'backwards' });
+  }
+  await wait(2600);
+}
+
+function drawWordsButton() { $('goWords').classList.toggle('locked', !wordsOpen()); }
+$('goWords').onclick = () => {
+  if (wordsOpen()) return start('words');
+  say('words-locked');
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) $('goWords').animate([{ transform: 'none' }, { transform: 'rotate(-2deg)' }, { transform: 'rotate(2deg)' }, { transform: 'none' }], { duration: 200, iterations: 2 });
+};
+
 new Image().src = 'chest.png'; // נטענת מראש, כדי שתופיע מיד
 $('goNumbers').onclick = () => start('numbers');
 $('goLetters').onclick = () => start('letters');
 $('back').onclick = goHome;
 $('again').onclick = () => repeat();
+
+/* ===== בחירת הדרקון =====
+   נשמרת בדפדפן, בנפרד מההתקדמות (איפוס לא מוחק אותה). name: השם כשלא הוזן שם */
+const DRAGONS = [
+  { id: 'pink', file: 'dragon.png', name: 'מילי', mouth: [0.625, 0.45] }, // mouth: מקום הפה בתמונה, לתפוחים
+  { id: 'blue', file: 'dragon-blue.png', name: 'רני', mouth: [0.58, 0.41] },
+];
+const DRAGON_STORE = 'kids-game-dragon';
+let dragon = DRAGONS[0];
+try { dragon = DRAGONS.find(d => d.id === localStorage.getItem(DRAGON_STORE)) || dragon; } catch (e) { /* אין שמירה */ }
+document.querySelectorAll('.dragons').forEach(box => box.append(...DRAGONS.map(d => {
+  const b = button('', '', () => {
+    if (d === dragon) { if (box.classList.contains('hero')) openFeed(); return; }
+    dragon = d;
+    try { localStorage.setItem(DRAGON_STORE, d.id); } catch (e) { /* ממשיכים בלי שמירה */ }
+    drawDragon(); drawName();
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) b.firstChild.animate([{ transform: 'scale(.6)' }, { transform: 'scale(1.1) rotate(-5deg)' }, { transform: 'none' }], { duration: 400, easing: 'ease-out' });
+  });
+  b.dataset.dragon = d.id;
+  b.setAttribute('aria-label', 'הדרקון ' + d.name);
+  b.append(Object.assign(new Image(), { src: d.file, alt: '', draggable: false }));
+  return b;
+})));
+function drawDragon() {
+  document.querySelectorAll('.dragons button').forEach(b => {
+    b.classList.toggle('chosen', b.dataset.dragon === dragon.id);
+    b.setAttribute('aria-pressed', b.dataset.dragon === dragon.id);
+  });
+  $('buddy').src = dragon.file;
+}
+drawDragon();
+
+/* ===== האכלת הדרקון =====
+   נגיעה בדרקון הגדול פותחת את המסך. כל נגיעה בסלסלה היא תפוח אחד.
+   אחרי ארוחה משחקים כמה סיבובים עד הארוחה הבאה. הדרקון אף פעם לא רעב או עצוב. */
+const MEAL = 5;           // תפוחים בארוחה
+const ROUNDS_BETWEEN = 3; // סיבובים בין ארוחה לארוחה
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const hungry = button('', '', () => openFeed());
+hungry.id = 'hungry';
+hungry.setAttribute('aria-label', 'להאכיל את הדרקון');
+hungry.append(Object.assign(new Image(), { src: 'apple.png', alt: '', draggable: false }));
+document.querySelector('.hero').append(hungry);
+function drawHungry() { hungry.hidden = !!progress.meal.rest || !progress.collected; }
+
+let feeding = false;
+function openFeed() {
+  if (hungry.hidden) {
+    say(progress.meal.rest ? 'feed-full' : 'feed-empty');
+    if (!calm()) document.querySelector('.hero .chosen img').animate([{ transform: 'none' }, { transform: 'translateY(-8%)' }, { transform: 'none' }], { duration: 300, iterations: 2 });
+    return;
+  }
+  roundId++; feeding = false;
+  document.querySelector('#eater img').src = dragon.file;
+  $('home').hidden = true; $('feed').hidden = false;
+  drawFeed();
+  say('feed-ask');
+}
+
+function drawFeed() {
+  const { eaten } = progress.meal;
+  $('hearts').replaceChildren(...Array.from({ length: MEAL }, (_, i) => Object.assign(document.createElement('span'), { textContent: '❤️', className: i < eaten ? 'on' : '' })));
+  $('feedTotal').textContent = progress.collected;
+  // בסלסלה רואים את התפוחים שנשארו לארוחה הזאת
+  const places = [[50, 45], [32, 43], [68, 43], [41, 34], [60, 34]].slice(0, Math.min(MEAL - eaten, progress.collected));
+  $('feedBasket').innerHTML = '<i></i><i class="front"></i>';
+  places.forEach(([x, y], i) => {
+    const a = Object.assign(new Image(), { src: 'apple.png', alt: '', draggable: false });
+    a.style.cssText = `left: ${x}%; top: ${y}%; z-index: ${i < 3 ? 1 : 0}`;
+    $('feedBasket').append(a);
+  });
+}
+
+function heart(x, y, delay) {
+  const h = Object.assign(document.createElement('b'), { textContent: '❤️' });
+  h.style.left = x + '%'; h.style.top = y + '%'; h.style.opacity = 0;
+  $('eater').append(h);
+  h.animate([{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'translateY(-60%)', offset: 0.3 }, { opacity: 0, transform: 'translateY(-220%) scale(1.2)' }], { duration: 1300, delay }).onfinish = () => h.remove();
+}
+
+$('feedBasket').onclick = async () => {
+  const apple = $('feedBasket').querySelector('img:last-child');
+  if (feeding || !apple) return;
+  feeding = true;
+  const id = roundId, face = document.querySelector('#eater img'), meal = progress.meal;
+  // נשמר מיד, כדי שיציאה באמצע לא תחזיר תפוח
+  progress.collected--; meal.eaten++;
+  const full = meal.eaten === MEAL;
+  if (full) { meal.eaten = 0; meal.rest = ROUNDS_BETWEEN; }
+  save();
+  if (!calm()) {
+    const a = apple.getBoundingClientRect(), f = face.getBoundingClientRect();
+    const x = f.left + f.width * dragon.mouth[0] - a.left - a.width / 2, y = f.top + f.height * dragon.mouth[1] - a.top - a.height / 2;
+    const at = (dx, dy, scale) => `translate(-50%, -50%) translate(${dx}px, ${dy}px) scale(${scale})`;
+    apple.style.zIndex = 5;
+    await apple.animate([{ transform: at(0, 0, 1) }, { transform: at(x * 0.5, Math.min(0, y) - a.height * 0.4, 1.3), offset: 0.55 }, { transform: at(x, y, 0.45) }], { duration: 700, easing: 'ease-in-out', fill: 'forwards' }).finished;
+  }
+  if (id !== roundId) return;
+  // ארוחה שהסתיימה כבר אופסה בשמירה, אבל על המסך כל הלבבות מלאים
+  if (full) { meal.eaten = MEAL; drawFeed(); meal.eaten = 0; } else drawFeed();
+  if (!calm()) {
+    face.animate([{ transform: 'none' }, { transform: 'scale(1.05, .93)' }, { transform: 'scale(.98, 1.03)' }, { transform: 'scale(1.05, .93)' }, { transform: 'none' }], { duration: 600 });
+    heart(dragon.mouth[0] * 100 + 24, dragon.mouth[1] * 100 - 20, 150);
+  }
+  if (full || !progress.collected) {
+    if (full && !calm()) {
+      face.animate([{ transform: 'none' }, { transform: 'translateY(-7%) rotate(-7deg)' }, { transform: 'none' }, { transform: 'translateY(-7%) rotate(7deg)' }, { transform: 'none' }], { duration: 800, delay: 600, iterations: 3 });
+      [0, 86, 8, 80, 2, 90].forEach((x, i) => heart(x, 15 + (i % 3) * 15, 500 + i * 300));
+    }
+    await Promise.all([wait(3200), Promise.race([say(full ? 'feed-thanks' : 'feed-empty'), wait(6000)])]);
+    if (id === roundId) goHome();
+    return;
+  }
+  say('feed-yum-' + (1 + (meal.eaten - 1) % 3));
+  await wait(500);
+  if (id === roundId) feeding = false;
+};
+$('feedBack').onclick = goHome;
 
 /* ===== שם הילד =====
    נשמר רק בדפדפן, בנפרד מההתקדמות (איפוס לא מוחק אותו).
@@ -607,8 +947,8 @@ function setName(name) {
   try { localStorage.setItem(NAME_STORE, childName); } catch (e) { /* ממשיכים בלי שמירה */ }
   drawName();
 }
-// השם שהוזן הוא גם שם הדרקון. בלי שם: מילי
-function drawName() { $('heroName').textContent = childName || 'מילי'; }
+// השם שהוזן הוא גם שם הדרקון. בלי שם: מילי או רני
+function drawName() { $('heroName').textContent = childName || dragon.name; $('heroName').classList.toggle('blue', dragon.id === 'blue'); }
 function leaveWelcome(name) { setName(name); $('firstName').blur(); $('welcome').hidden = true; $('home').hidden = false; }
 $('nameForm').onsubmit = e => {
   e.preventDefault();
@@ -620,11 +960,19 @@ drawName();
 if (childName === null) { $('home').hidden = true; $('welcome').hidden = false; }
 
 /* ===== אוסף התפוחים ועמוד ההורים ===== */
-function drawTotal() { $('total').textContent = progress.collected; }
+function drawTotal() { $('total').textContent = progress.collected; drawWordsButton(); drawHungry(); }
 
 function drawParents() {
   const { numbers, letters, correct } = progress;
-  $('pTotals').textContent = `${correct.numbers + correct.letters} בסך הכול: ${correct.numbers} במספרים, ${correct.letters} באותיות`;
+  $('pTotals').textContent = `${correct.numbers + correct.letters + correct.words} בסך הכול: ${correct.numbers} במספרים, ${correct.letters} באותיות, ${correct.words} במילים`;
+  const built = WORDS.filter(w => progress.words[w.id]);
+  $('pBuilt').replaceChildren(...(built.length ? built.map(w => {
+    const chip = document.createElement('span'), times = progress.words[w.id];
+    chip.append(pictureOf(w), w.chars, Object.assign(document.createElement('small'), { textContent: times === 1 ? 'פעם אחת' : times === 2 ? 'פעמיים' : times + ' פעמים' }));
+    return chip;
+  }) : [Object.assign(document.createElement('em'), { textContent: 'עוד אין' })]));
+  const ready = openWords().filter(w => !progress.words[w.id]);
+  $('pWords').textContent = (wordsOpen() ? 'עולם המילים פתוח. ' : `עולם המילים ייפתח כשיהיו מספיק אותיות מוכרות ל-${WORDS_TO_OPEN} מילים. `) + (ready.length ? 'מילים שמחכות להרכבה: ' + ready.map(w => w.chars).join(', ') + '.' : '');
   $('pNumbers').textContent = numbers.max === 10 ? 'ספירה עד 10, כל המספרים במשחק' : `ספירה עד ${numbers.max} בשלב הזה`;
   const knows = LETTERS.filter(l => letters.known[l.key] >= KNOWN_AFTER);
   const practice = LETTERS.filter(l => letters.known[l.key] < KNOWN_AFTER);
