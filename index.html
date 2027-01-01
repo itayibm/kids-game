@@ -382,8 +382,10 @@ const NUMBER_NAMES = ['תפוח אחד', 'שְׁנֵי תפוחים', ...['שְ�
 
 // מילים לעולם המילים: קצרות, בלי אותיות סופיות, ועם ציור ברור (בתיקייה pictures, לפי השם באנגלית). מילה נפתחת כשכל האותיות שלה מוכרות
 const WORDS = [
-  ['לב', 'lev', 'לֵב'], ['שמש', 'shemesh', 'שֶׁמֶשׁ'], ['גמל', 'gamal', 'גָּמָל'], ['דג', 'dag', 'דָּג'],
-  ['דגל', 'degel', 'דֶּגֶל'], ['יד', 'yad', 'יָד'], ['בית', 'bayit', 'בַּיִת'], ['תות', 'tut', 'תּוּת'],
+  // לפי סדר האותיות במשחק: שתי הראשונות מארבע האותיות שאיתן מתחילים
+  ['לב', 'lev', 'לֵב'], ['אש', 'esh', 'אֵשׁ'], ['שמש', 'shemesh', 'שֶׁמֶשׁ'], ['שלג', 'sheleg', 'שֶׁלֶג'],
+  ['גמל', 'gamal', 'גָּמָל'], ['גלגל', 'galgal', 'גַּלְגַּל'], ['דג', 'dag', 'דָּג'], ['דגל', 'degel', 'דֶּגֶל'],
+  ['דבש', 'dvash', 'דְּבַשׁ'], ['מגדל', 'migdal', 'מִגְדָּל'], ['יד', 'yad', 'יָד'], ['דלי', 'dli', 'דְּלִי'], ['בית', 'bayit', 'בַּיִת'], ['תות', 'tut', 'תּוּת'],
   ['דוב', 'dov', 'דֹּב'], ['פיל', 'pil', 'פִּיל'], ['כלב', 'kelev', 'כֶּלֶב'], ['תפוח', 'tapuach', 'תַּפּוּחַ'],
 ].map(([chars, id, name]) => ({ chars, id, name, picture: 'pictures/' + id + '.svg' }));
 
@@ -849,9 +851,28 @@ const wordsOpen = () => openWords().length >= WORDS_TO_OPEN;
 
 const pictureOf = word => Object.assign(new Image(), { src: word.picture, alt: '', draggable: false });
 
+// בגיל 4–5 מצטרפות למילים המוכנות גם שתי המילים הקרובות, כדי שתמיד יהיה גיוון.
+// אות שעוד לא נלמדה מופיעה בהן בהיר במקום שלה, וכך לומדים אותה בתוך המילה
+function wordPool() {
+  const ready = openWords();
+  if (ALL_WORDS || level().spell) return ready;
+  const missing = w => new Set([...w.chars].filter(c => !isReady(letterOf(c)))).size;
+  return [...ready, ...WORDS.filter(w => !ready.includes(w)).sort((a, b) => missing(a) - missing(b)).slice(0, 2)];
+}
+// קודם מילים ששיחקו בהן הכי פחות מאז שנפתח הדף, ואף פעם לא אחת משתי האחרונות
+const played = {};
+let recent = [];
+function nextWord() {
+  const pool = wordPool().filter(w => !recent.includes(w)), least = Math.min(...pool.map(w => played[w.id] || 0));
+  const word = pick(pool.filter(w => (played[w.id] || 0) === least));
+  played[word.id] = least + 1;
+  recent = [word, ...recent].slice(0, 2);
+  return word;
+}
+
 function wordsRound() {
   WORDS.forEach(pictureOf); // הציורים נטענים מראש
-  const word = pick(openWords().filter(w => w !== last));
+  const word = nextWord();
   last = word;
   const builder = document.createElement('div'), slots = document.createElement('div');
   const chest = button('chest', '', () => repeat());
@@ -892,16 +913,23 @@ function spellLetter(word, i, slots, chest) {
 
 // שלב א: אות אחרי אות, כל אחת עפה למקום שלה
 function placeLetter(word, i, slots, chest) {
-  const target = letterOf(word.chars[i]), slot = slots.children[i];
+  const target = letterOf(word.chars[i]), slot = slots.children[i], known = progress.letters.known;
+  const isNew = !ALL_WORDS && !(target.key in known);
   const others = otherLetters(target, LETTERS.filter(l => ALL_WORDS || l.key in progress.letters.known), optionCount() - 1);
   slot.className = 'now';
-  // כשאין קול, האות מופיעה בהיר במקום שלה ומחפשים אחת זהה
-  onVoiceChange = () => { if (!canHear(target.key)) { slot.classList.add('hint'); slot.textContent = target.char; } };
+  // אות חדשה, או כשאין קול: האות מופיעה בהיר במקום שלה ומחפשים אחת זהה
+  onVoiceChange = () => { if (isNew || !canHear(target.key)) { slot.classList.add('hint'); slot.textContent = target.char; } };
   onVoiceChange();
   repeat = () => say('ask-letter', target.key);
   showOptions([target, ...others].map(l => l.char), target.char, {
     onWrong: () => say('try-again', 'ask-letter', target.key),
-    onRight: () => { onVoiceChange = () => {}; progress.collected++; save(); return ['meet-letter', target.key]; },
+    onRight: firstTry => {
+      onVoiceChange = () => {};
+      // גם כאן לומדים: זיהוי בניסיון ראשון נספר. אות חדשה הייתה כתובה על המסך, אז היא רק נרשמת
+      if (isNew) known[target.key] = 0; else if (firstTry && target.key in known && canHear(target.key)) known[target.key]++;
+      progress.collected++; save();
+      return ['meet-letter', target.key];
+    },
     celebrate: () => fillSlot(slot, document.querySelector('.option.right'), target.char),
     next: () => i + 1 < word.chars.length ? placeLetter(word, i + 1, slots, chest) : guessWord(word, slots, chest),
   });
